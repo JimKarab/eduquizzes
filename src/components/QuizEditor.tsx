@@ -1,0 +1,550 @@
+import { useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Sparkles, Plus, Trash2, Save, Loader2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { generateQuizFn } from "@/lib/ai/generate-quiz.functions";
+import {
+  QUESTION_TYPE_LABELS,
+  generateShareCode,
+  type QuestionType,
+  type QuizQuestionDraft,
+  type MatchingPair,
+} from "@/lib/quiz-types";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { toast } from "sonner";
+
+interface QuizEditorProps {
+  teacherId: string;
+  quizId?: string;
+  initialTitle?: string;
+  initialDescription?: string;
+  initialClassId?: string | null;
+  initialPublished?: boolean;
+  initialQuestions?: QuizQuestionDraft[];
+}
+
+function createBlankQuestion(type: QuestionType, position: number): QuizQuestionDraft {
+  if (type === "multiple_choice") {
+    return {
+      question_type: "multiple_choice",
+      prompt: "",
+      options: ["", "", "", ""],
+      correct_answer: "",
+      points: 1,
+      position,
+    };
+  }
+  if (type === "true_false") {
+    return {
+      question_type: "true_false",
+      prompt: "",
+      options: [],
+      correct_answer: true,
+      points: 1,
+      position,
+    };
+  }
+  if (type === "matching") {
+    return {
+      question_type: "matching",
+      prompt: "Αντιστοίχισε τα παρακάτω στοιχεία:",
+      options: [
+        { left: "", right: "" },
+        { left: "", right: "" },
+        { left: "", right: "" },
+      ],
+      correct_answer: {},
+      points: 2,
+      position,
+    };
+  }
+  return {
+    question_type: "short_answer",
+    prompt: "",
+    options: [],
+    correct_answer: "",
+    points: 1,
+    position,
+  };
+}
+
+export function QuizEditor({
+  teacherId,
+  quizId,
+  initialTitle = "",
+  initialDescription = "",
+  initialClassId = null,
+  initialPublished = true,
+  initialQuestions = [],
+}: QuizEditorProps) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  const [title, setTitle] = useState(initialTitle);
+  const [description, setDescription] = useState(initialDescription);
+  const [classId, setClassId] = useState<string>(initialClassId ?? "none");
+  const [isPublished, setIsPublished] = useState(initialPublished);
+  const [questions, setQuestions] = useState<QuizQuestionDraft[]>(
+    initialQuestions.length > 0 ? initialQuestions : [createBlankQuestion("multiple_choice", 0)],
+  );
+
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiTopic, setAiTopic] = useState("");
+  const [aiGrade, setAiGrade] = useState("");
+  const [aiCount, setAiCount] = useState(5);
+  const [aiTypes, setAiTypes] = useState<QuestionType[]>([
+    "multiple_choice",
+    "true_false",
+    "matching",
+    "short_answer",
+  ]);
+  const [aiLoading, setAiLoading] = useState(false);
+
+  const { data: classes = [] } = useQuery({
+    queryKey: ["teacher-classes-select"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("classes").select("id, name").order("name");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  async function handleAiGenerate() {
+    if (!aiTopic.trim()) {
+      toast.error("Γράψε το θέμα του quiz.");
+      return;
+    }
+    if (aiTypes.length === 0) {
+      toast.error("Επίλεξε τουλάχιστον έναν τύπο ερώτησης.");
+      return;
+    }
+    setAiLoading(true);
+    try {
+      const generated = await generateQuizFn({
+        data: {
+          topic: aiTopic.trim(),
+          ...(aiGrade.trim() ? { gradeLevel: aiGrade.trim() } : {}),
+          count: aiCount,
+          questionTypes: aiTypes,
+          language: "Ελληνικά",
+        },
+      });
+      if (!title.trim()) setTitle(generated.title);
+      if (!description.trim()) setDescription(generated.description);
+      setQuestions(generated.questions);
+      setAiOpen(false);
+      toast.success(`Δημιουργήθηκαν ${generated.questions.length} ερωτήσεις με AI!`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Αποτυχία παραγωγής quiz με AI.");
+    } finally {
+      setAiLoading(false);
+    }
+  }
+
+  const saveQuiz = useMutation({
+    mutationFn: async () => {
+      if (!title.trim()) throw new Error("Δώσε τίτλο στο quiz.");
+      const validQuestions = questions.filter((q) => q.prompt.trim().length > 0);
+      if (validQuestions.length === 0) throw new Error("Πρόσθεσε τουλάχιστον μία ερώτηση.");
+
+      let targetQuizId = quizId;
+      const selectedClassId = classId === "none" ? null : classId;
+
+      if (targetQuizId) {
+        const { error } = await supabase
+          .from("quizzes")
+          .update({
+            title: title.trim(),
+            description: description.trim() || null,
+            class_id: selectedClassId,
+            is_published: isPublished,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", targetQuizId);
+        if (error) throw error;
+
+        const { error: delErr } = await supabase
+          .from("quiz_questions")
+          .delete()
+          .eq("quiz_id", targetQuizId);
+        if (delErr) throw delErr;
+      } else {
+        const { data, error } = await supabase
+          .from("quizzes")
+          .insert({
+            teacher_id: teacherId,
+            title: title.trim(),
+            description: description.trim() || null,
+            class_id: selectedClassId,
+            share_code: generateShareCode(),
+            is_published: isPublished,
+          })
+          .select("id")
+          .single();
+        if (error) throw error;
+        targetQuizId = data.id;
+      }
+
+      const rows = validQuestions.map((q, idx) => {
+        let correctAnswer = q.correct_answer;
+        if (q.question_type === "matching") {
+          const pairs = (q.options as MatchingPair[]).filter((p) => p.left.trim() && p.right.trim());
+          const map: Record<string, string> = {};
+          for (const p of pairs) map[p.left.trim()] = p.right.trim();
+          correctAnswer = map;
+        }
+        return {
+          quiz_id: targetQuizId!,
+          teacher_id: teacherId,
+          question_type: q.question_type,
+          prompt: q.prompt.trim(),
+          options: q.options as unknown as never,
+          correct_answer: correctAnswer as unknown as never,
+          points: Math.max(1, q.points || 1),
+          position: idx,
+        };
+      });
+
+      const { error: qErr } = await supabase.from("quiz_questions").insert(rows);
+      if (qErr) throw qErr;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["teacher-dashboard"] });
+      toast.success(quizId ? "Το quiz ενημερώθηκε!" : "Το quiz αποθηκεύτηκε!");
+      navigate({ to: "/dashboard" });
+    },
+    onError: (err: Error) => toast.error(err.message || "Αποτυχία αποθήκευσης."),
+  });
+
+  function updateQuestion(idx: number, patch: Partial<QuizQuestionDraft>) {
+    setQuestions((prev) => prev.map((q, i) => (i === idx ? { ...q, ...patch } : q)));
+  }
+
+  function toggleAiType(t: QuestionType) {
+    setAiTypes((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]));
+  }
+
+  return (
+    <div className="space-y-6 pb-12">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+            {quizId ? "Επεξεργασία Quiz" : "Νέο Quiz"}
+          </h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Φτιάξε ερωτήσεις χειροκίνητα ή χρησιμοποίησε το AI για αυτόματη παραγωγή.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="secondary" onClick={() => setAiOpen(true)}>
+            <Sparkles className="mr-2 h-4 w-4 text-primary" />
+            Παραγωγή με AI
+          </Button>
+          <Button type="button" disabled={saveQuiz.isPending} onClick={() => saveQuiz.mutate()}>
+            <Save className="mr-2 h-4 w-4" />
+            {saveQuiz.isPending ? "Αποθήκευση..." : "Αποθήκευση Quiz"}
+          </Button>
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-border bg-card p-5 space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="quiz-title">Τίτλος Quiz *</Label>
+            <Input
+              id="quiz-title"
+              placeholder="π.χ. Κεφάλαιο 3 — Εξισώσεις 1ου βαθμού"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="quiz-class">Τάξη (προαιρετικό)</Label>
+            <Select value={classId} onValueChange={setClassId}>
+              <SelectTrigger id="quiz-class">
+                <SelectValue placeholder="Επίλεξε τάξη" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Χωρίς συγκεκριμένη τάξη</SelectItem>
+                {classes.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="quiz-desc">Περιγραφή / Οδηγίες για μαθητές</Label>
+          <Textarea
+            id="quiz-desc"
+            rows={2}
+            placeholder="Σύντομες οδηγίες πριν ξεκινήσουν οι μαθητές..."
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+          />
+        </div>
+
+        <div className="flex items-center gap-3 pt-1">
+          <Switch id="quiz-pub" checked={isPublished} onCheckedChange={setIsPublished} />
+          <Label htmlFor="quiz-pub" className="cursor-pointer">
+            Δημοσιευμένο (οι μαθητές μπορούν να το ανοίξουν από το link)
+          </Label>
+        </div>
+      </div>
+
+      <div className="space-y-4">
+        {questions.map((q, idx) => (
+          <div key={idx} className="rounded-xl border border-border bg-card p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm font-semibold text-primary">
+                Ερώτηση {idx + 1} · {QUESTION_TYPE_LABELS[q.question_type]}
+              </span>
+              <div className="flex items-center gap-2">
+                <Label className="text-xs text-muted-foreground">Μονάδες:</Label>
+                <Input
+                  type="number"
+                  min={1}
+                  max={20}
+                  className="w-16 h-8 text-center"
+                  value={q.points}
+                  onChange={(e) => updateQuestion(idx, { points: Math.max(1, Number(e.target.value) || 1) })}
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Διαγραφή ερώτησης"
+                  onClick={() => setQuestions((prev) => prev.filter((_, i) => i !== idx))}
+                >
+                  <Trash2 className="h-4 w-4 text-destructive" />
+                </Button>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>Εκφώνηση</Label>
+              <Input
+                placeholder="Γράψε την ερώτηση..."
+                value={q.prompt}
+                onChange={(e) => updateQuestion(idx, { prompt: e.target.value })}
+              />
+            </div>
+
+            {q.question_type === "multiple_choice" ? (
+              <div className="space-y-2">
+                <Label className="text-xs text-muted-foreground">
+                  Επιλογές (επίλεξε τη σωστή απάντηση αριστερά)
+                </Label>
+                {(q.options as string[]).map((opt, oIdx) => (
+                  <div key={oIdx} className="flex items-center gap-2">
+                    <input
+                      type="radio"
+                      name={`correct-${idx}`}
+                      checked={q.correct_answer === opt && opt.trim().length > 0}
+                      onChange={() => updateQuestion(idx, { correct_answer: opt })}
+                      className="h-4 w-4 accent-primary"
+                    />
+                    <Input
+                      placeholder={`Επιλογή ${oIdx + 1}`}
+                      value={opt}
+                      onChange={(e) => {
+                        const next = [...(q.options as string[])];
+                        const oldVal = next[oIdx];
+                        next[oIdx] = e.target.value;
+                        updateQuestion(idx, {
+                          options: next,
+                          ...(q.correct_answer === oldVal ? { correct_answer: e.target.value } : {}),
+                        });
+                      }}
+                    />
+                  </div>
+                ))}
+              </div>
+            ) : null}
+
+            {q.question_type === "true_false" ? (
+              <div className="flex gap-3">
+                <Button
+                  type="button"
+                  variant={q.correct_answer === true ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => updateQuestion(idx, { correct_answer: true })}
+                >
+                  Σωστό
+                </Button>
+                <Button
+                  type="button"
+                  variant={q.correct_answer === false ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => updateQuestion(idx, { correct_answer: false })}
+                >
+                  Λάθος
+                </Button>
+              </div>
+            ) : null}
+
+            {q.question_type === "matching" ? (
+              <div className="space-y-2">
+                <Label className="text-xs text-muted-foreground">Ζεύγη Αντιστοίχισης (Όρος → Αντιστοιχία)</Label>
+                {(q.options as MatchingPair[]).map((pair, pIdx) => (
+                  <div key={pIdx} className="grid grid-cols-2 gap-2">
+                    <Input
+                      placeholder={`Όρος ${pIdx + 1}`}
+                      value={pair.left}
+                      onChange={(e) => {
+                        const next = [...(q.options as MatchingPair[])];
+                        next[pIdx] = { left: e.target.value, right: pair.right };
+                        updateQuestion(idx, { options: next });
+                      }}
+                    />
+                    <Input
+                      placeholder={`Αντιστοιχία ${pIdx + 1}`}
+                      value={pair.right}
+                      onChange={(e) => {
+                        const next = [...(q.options as MatchingPair[])];
+                        next[pIdx] = { left: pair.left, right: e.target.value };
+                        updateQuestion(idx, { options: next });
+                      }}
+                    />
+                  </div>
+                ))}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    updateQuestion(idx, {
+                      options: [...(q.options as MatchingPair[]), { left: "", right: "" }],
+                    })
+                  }
+                >
+                  <Plus className="mr-1 h-3.5 w-3.5" />
+                  Προσθήκη ζεύγους
+                </Button>
+              </div>
+            ) : null}
+
+            {q.question_type === "short_answer" ? (
+              <div className="space-y-1.5">
+                <Label className="text-xs text-muted-foreground">Αναμενόμενη σωστή απάντηση</Label>
+                <Input
+                  placeholder="π.χ. Αθήνα"
+                  value={String(q.correct_answer ?? "")}
+                  onChange={(e) => updateQuestion(idx, { correct_answer: e.target.value })}
+                />
+              </div>
+            ) : null}
+          </div>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {(["multiple_choice", "true_false", "matching", "short_answer"] as QuestionType[]).map((type) => (
+          <Button
+            key={type}
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setQuestions((prev) => [...prev, createBlankQuestion(type, prev.length)])}
+          >
+            <Plus className="mr-1.5 h-3.5 w-3.5" />
+            {QUESTION_TYPE_LABELS[type]}
+          </Button>
+        ))}
+      </div>
+
+      <Dialog open={aiOpen} onOpenChange={setAiOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-primary" />
+              Παραγωγή Quiz με AI
+            </DialogTitle>
+            <DialogDescription>
+              Περίγραψε το θέμα και το Lovable AI θα δημιουργήσει αυτόματα τις ερωτήσεις.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="ai-topic">Θέμα / Κεφάλαιο *</Label>
+              <Input
+                id="ai-topic"
+                placeholder="π.χ. Ελληνική Επανάσταση 1821 ή Νόμοι του Νεύτωνα"
+                value={aiTopic}
+                onChange={(e) => setAiTopic(e.target.value)}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="ai-grade">Τάξη / Επίπεδο</Label>
+                <Input
+                  id="ai-grade"
+                  placeholder="π.χ. Β' Γυμνασίου"
+                  value={aiGrade}
+                  onChange={(e) => setAiGrade(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="ai-count">Αριθμός Ερωτήσεων</Label>
+                <Input
+                  id="ai-count"
+                  type="number"
+                  min={1}
+                  max={15}
+                  value={aiCount}
+                  onChange={(e) => setAiCount(Math.min(15, Math.max(1, Number(e.target.value) || 5)))}
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Τύποι Ερωτήσεων</Label>
+              <div className="grid grid-cols-2 gap-2">
+                {(["multiple_choice", "true_false", "matching", "short_answer"] as QuestionType[]).map(
+                  (t) => (
+                    <label key={t} className="flex items-center gap-2 text-sm cursor-pointer">
+                      <Checkbox checked={aiTypes.includes(t)} onCheckedChange={() => toggleAiType(t)} />
+                      <span>{QUESTION_TYPE_LABELS[t]}</span>
+                    </label>
+                  ),
+                )}
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAiOpen(false)}>
+              Ακύρωση
+            </Button>
+            <Button disabled={aiLoading} onClick={handleAiGenerate}>
+              {aiLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
+              {aiLoading ? "Δημιουργία..." : "Δημιουργία Quiz"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

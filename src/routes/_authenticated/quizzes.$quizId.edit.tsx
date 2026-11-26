@@ -1,0 +1,63 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { QuizEditor } from "@/components/QuizEditor";
+import type { QuestionType, QuizQuestionDraft, MatchingPair } from "@/lib/quiz-types";
+
+export const Route = createFileRoute("/_authenticated/quizzes/$quizId/edit")({
+  head: () => ({
+    meta: [
+      { title: "Επεξεργασία Quiz — EduQuiz" },
+      { name: "description", content: "Επεξεργασία ερωτήσεων και ρυθμίσεων quiz στο EduQuiz." },
+      { property: "og:title", content: "Επεξεργασία Quiz — EduQuiz" },
+      { property: "og:description", content: "Επεξεργασία ερωτήσεων και ρυθμίσεων quiz στο EduQuiz." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: EditQuizPage,
+});
+
+function EditQuizPage() {
+  const { quizId } = Route.useParams();
+  const { user } = Route.useRouteContext();
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["quiz-edit", quizId],
+    queryFn: async () => {
+      const [quizRes, qRes] = await Promise.all([
+        supabase.from("quizzes").select("*").eq("id", quizId).single(),
+        supabase.from("quiz_questions").select("*").eq("quiz_id", quizId).order("position"),
+      ]);
+      if (quizRes.error) throw quizRes.error;
+      if (qRes.error) throw qRes.error;
+      return { quiz: quizRes.data, questions: qRes.data ?? [] };
+    },
+  });
+
+  if (isLoading || !data) {
+    return <div className="p-8 text-center text-sm text-muted-foreground">Φόρτωση quiz...</div>;
+  }
+
+  const mappedQuestions: QuizQuestionDraft[] = data.questions.map((q) => ({
+    id: q.id,
+    question_type: q.question_type as QuestionType,
+    prompt: q.prompt,
+    options: (q.options as unknown as string[] | MatchingPair[]) ?? [],
+    correct_answer: q.correct_answer as unknown as string | boolean | Record<string, string>,
+    points: q.points,
+    position: q.position,
+  }));
+
+  return (
+    <QuizEditor
+      teacherId={user.id}
+      quizId={quizId}
+      initialTitle={data.quiz.title}
+      initialDescription={data.quiz.description ?? ""}
+      initialClassId={data.quiz.class_id}
+      initialPublished={data.quiz.is_published}
+      initialQuestions={mappedQuestions}
+    />
+  );
+}
