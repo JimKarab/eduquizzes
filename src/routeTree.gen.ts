@@ -13,8 +13,10 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthenticatedClassesRouteImport } from './routes/_authenticated/classes'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as QShareCodeRouteImport } from './routes/q.$shareCode'
 import { Route as AuthenticatedQuizzesNewRouteImport } from './routes/_authenticated/quizzes.new'
 import { Route as AuthenticatedQuizzesQuizIdEditRouteImport } from './routes/_authenticated/quizzes.$quizId.edit'
+import { Route as AuthenticatedQuizzesQuizIdResultsRouteImport } from './routes/_authenticated/quizzes.$quizId.results'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -35,6 +37,11 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const QShareCodeRoute = QShareCodeRouteImport.update({
+  id: '/q/$shareCode',
+  path: '/q/$shareCode',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedQuizzesNewRoute = AuthenticatedQuizzesNewRouteImport.update({
   id: '/quizzes/new',
   path: '/quizzes/new',
@@ -46,20 +53,30 @@ const AuthenticatedQuizzesQuizIdEditRoute =
     path: '/quizzes/$quizId/edit',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedQuizzesQuizIdResultsRoute =
+  AuthenticatedQuizzesQuizIdResultsRouteImport.update({
+    id: '/quizzes/$quizId/results',
+    path: '/quizzes/$quizId/results',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/classes': typeof AuthenticatedClassesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/q/$shareCode': typeof QShareCodeRoute
   '/quizzes/new': typeof AuthenticatedQuizzesNewRoute
   '/quizzes/$quizId/edit': typeof AuthenticatedQuizzesQuizIdEditRoute
+  '/quizzes/$quizId/results': typeof AuthenticatedQuizzesQuizIdResultsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/classes': typeof AuthenticatedClassesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/q/$shareCode': typeof QShareCodeRoute
   '/quizzes/new': typeof AuthenticatedQuizzesNewRoute
   '/quizzes/$quizId/edit': typeof AuthenticatedQuizzesQuizIdEditRoute
+  '/quizzes/$quizId/results': typeof AuthenticatedQuizzesQuizIdResultsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -67,28 +84,46 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/_authenticated/classes': typeof AuthenticatedClassesRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/q/$shareCode': typeof QShareCodeRoute
   '/_authenticated/quizzes/new': typeof AuthenticatedQuizzesNewRoute
   '/_authenticated/quizzes/$quizId/edit': typeof AuthenticatedQuizzesQuizIdEditRoute
+  '/_authenticated/quizzes/$quizId/results': typeof AuthenticatedQuizzesQuizIdResultsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/classes' | '/dashboard' | '/quizzes/new' | '/quizzes/$quizId/edit'
+    | '/'
+    | '/classes'
+    | '/dashboard'
+    | '/q/$shareCode'
+    | '/quizzes/new'
+    | '/quizzes/$quizId/edit'
+    | '/quizzes/$quizId/results'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/classes' | '/dashboard' | '/quizzes/new' | '/quizzes/$quizId/edit'
+  to:
+    | '/'
+    | '/classes'
+    | '/dashboard'
+    | '/q/$shareCode'
+    | '/quizzes/new'
+    | '/quizzes/$quizId/edit'
+    | '/quizzes/$quizId/results'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/_authenticated/classes'
     | '/_authenticated/dashboard'
+    | '/q/$shareCode'
     | '/_authenticated/quizzes/new'
     | '/_authenticated/quizzes/$quizId/edit'
+    | '/_authenticated/quizzes/$quizId/results'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  QShareCodeRoute: typeof QShareCodeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -121,6 +156,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/q/$shareCode': {
+      id: '/q/$shareCode'
+      path: '/q/$shareCode'
+      fullPath: '/q/$shareCode'
+      preLoaderRoute: typeof QShareCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/quizzes/new': {
       id: '/_authenticated/quizzes/new'
       path: '/quizzes/new'
@@ -135,6 +177,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedQuizzesQuizIdEditRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/quizzes/$quizId/results': {
+      id: '/_authenticated/quizzes/$quizId/results'
+      path: '/quizzes/$quizId/results'
+      fullPath: '/quizzes/$quizId/results'
+      preLoaderRoute: typeof AuthenticatedQuizzesQuizIdResultsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -143,6 +192,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedQuizzesNewRoute: typeof AuthenticatedQuizzesNewRoute
   AuthenticatedQuizzesQuizIdEditRoute: typeof AuthenticatedQuizzesQuizIdEditRoute
+  AuthenticatedQuizzesQuizIdResultsRoute: typeof AuthenticatedQuizzesQuizIdResultsRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -150,6 +200,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedQuizzesNewRoute: AuthenticatedQuizzesNewRoute,
   AuthenticatedQuizzesQuizIdEditRoute: AuthenticatedQuizzesQuizIdEditRoute,
+  AuthenticatedQuizzesQuizIdResultsRoute:
+    AuthenticatedQuizzesQuizIdResultsRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -158,6 +210,7 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  QShareCodeRoute: QShareCodeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
