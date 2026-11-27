@@ -9,6 +9,7 @@ export interface QuizQuestionDraft {
   id?: string;
   question_type: QuestionType;
   prompt: string;
+  image_url?: string | null;
   options: string[] | MatchingPair[];
   correct_answer: string | boolean | Record<string, string>;
   points: number;

@@ -1,14 +1,23 @@
 import { createOpenAI } from "@ai-sdk/openai";
-import { streamText } from "ai";
+import { streamText, type UserContent } from "ai";
 import { createLovableAiGatewayRunIdFetch } from "./run-id";
 import type { QuestionType, QuizQuestionDraft, MatchingPair } from "@/lib/quiz-types";
 
+export interface QuizSourceAttachment {
+  kind: "image" | "pdf";
+  filename: string;
+  mimeType: string;
+  base64: string;
+}
+
 export interface GenerateQuizInput {
-  topic: string;
+  topic?: string;
   gradeLevel?: string;
   count: number;
   questionTypes: QuestionType[];
   language?: string;
+  sourceText?: string;
+  attachment?: QuizSourceAttachment;
 }
 
 export interface GeneratedQuizPayload {
@@ -26,7 +35,7 @@ export async function generateQuizWithAi(input: GenerateQuizInput): Promise<Gene
     throw new Error("Λείπει η ρύθμιση του LOVABLE_API_KEY στον server.");
   }
 
-  const safeCount = Math.min(Math.max(Math.round(input.count || 5), 1), 15);
+  const safeCount = Math.min(Math.max(Math.round(input.count || 5), 1), 30);
   const allowedTypes: QuestionType[] =
     input.questionTypes.length > 0
       ? input.questionTypes
@@ -60,16 +69,38 @@ export async function generateQuizWithAi(input: GenerateQuizInput): Promise<Gene
   ]
 }`;
 
-  const userPrompt = `Δημιούργησε ένα quiz σε JSON για το θέμα: "${input.topic}".
+  const userPrompt = `Δημιούργησε ένα quiz σε JSON με ΑΚΡΙΒΩΣ ${safeCount} ερωτήσεις.
+${input.topic ? `Θέμα / Οδηγίες: "${input.topic}".` : "Βάσισε όλες τις ερωτήσεις και τις απαντήσεις αποκλειστικά στο επισυναπτόμενο υλικό."}
 Επίπεδο/Τάξη: ${input.gradeLevel || "Γενικό σχολικό επίπεδο"}.
 Γλώσσα: ${input.language || "Ελληνικά"}.
-Αριθμός ερωτήσεων: ${safeCount}.
-Επιτρεπόμενοι τύποι ερωτήσεων (μοιράστε τις ισόρροπα): ${allowedTypes.join(", ")}.`;
+Επιτρεπόμενοι τύποι ερωτήσεων (μοιράστε τις ισόρροπα): ${allowedTypes.join(", ")}.${
+    input.sourceText
+      ? `\n\n--- ΥΛΙΚΟ / ΚΕΙΜΕΝΟ ΑΝΑΦΟΡΑΣ ---\n${input.sourceText.slice(0, 24000)}\n--- ΤΕΛΟΣ ΥΛΙΚΟΥ ---`
+      : ""
+  }`;
+
+  const userContent: UserContent = [{ type: "text", text: userPrompt }];
+
+  if (input.attachment && input.attachment.base64.trim()) {
+    if (input.attachment.kind === "image") {
+      userContent.push({
+        type: "image",
+        image: new URL(`data:${input.attachment.mimeType};base64,${input.attachment.base64}`),
+      });
+    } else if (input.attachment.kind === "pdf") {
+      userContent.push({
+        type: "file",
+        filename: input.attachment.filename || "document.pdf",
+        data: input.attachment.base64,
+        mediaType: "application/pdf",
+      });
+    }
+  }
 
   const result = streamText({
     model: provider.responses(MODEL_ID),
     system: systemPrompt,
-    messages: [{ role: "user", content: userPrompt }],
+    messages: [{ role: "user", content: userContent }],
     providerOptions: {
       openai: {
         store: false,
@@ -150,7 +181,7 @@ export async function generateQuizWithAi(input: GenerateQuizInput): Promise<Gene
   });
 
   return {
-    title: String(obj.title || `Quiz: ${input.topic}`),
+    title: String(obj.title || (input.topic ? `Quiz: ${input.topic}` : "Νέο Quiz από Υλικό")),
     description: String(obj.description || ""),
     questions,
   };

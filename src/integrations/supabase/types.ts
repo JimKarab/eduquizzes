@@ -87,6 +87,7 @@ export type Database = {
           correct_answer: Json
           created_at: string
           id: string
+          image_url: string | null
           options: Json
           points: number
           position: number
@@ -99,6 +100,7 @@ export type Database = {
           correct_answer: Json
           created_at?: string
           id?: string
+          image_url?: string | null
           options?: Json
           points?: number
           position?: number
@@ -111,6 +113,7 @@ export type Database = {
           correct_answer?: Json
           created_at?: string
           id?: string
+          image_url?: string | null
           options?: Json
           points?: number
           position?: number
