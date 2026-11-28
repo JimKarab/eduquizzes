@@ -43,6 +43,7 @@ function EditQuizPage() {
     id: q.id,
     question_type: q.question_type as QuestionType,
     prompt: q.prompt,
+    image_url: q.image_url ?? null,
     options: (q.options as unknown as string[] | MatchingPair[]) ?? [],
     correct_answer: q.correct_answer as unknown as string | boolean | Record<string, string>,
     points: q.points,

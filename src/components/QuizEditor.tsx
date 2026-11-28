@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Sparkles, Plus, Trash2, Save, Loader2 } from "lucide-react";
+import { Sparkles, Plus, Trash2, Save, Loader2, ImagePlus, Paperclip, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { generateQuizFn } from "@/lib/ai/generate-quiz.functions";
+import { QuizQuestionImage } from "@/components/QuizQuestionImage";
 import {
   QUESTION_TYPE_LABELS,
   generateShareCode,
@@ -113,6 +114,14 @@ export function QuizEditor({
   const [aiTopic, setAiTopic] = useState("");
   const [aiGrade, setAiGrade] = useState("");
   const [aiCount, setAiCount] = useState(5);
+  const [aiSourceText, setAiSourceText] = useState("");
+  const [aiAttachment, setAiAttachment] = useState<{
+    kind: "image" | "pdf";
+    filename: string;
+    mimeType: string;
+    base64: string;
+  } | null>(null);
+  const [uploadingIdx, setUploadingIdx] = useState<number | null>(null);
   const [aiTypes, setAiTypes] = useState<QuestionType[]>([
     "multiple_choice",
     "true_false",
@@ -130,9 +139,78 @@ export function QuizEditor({
     },
   });
 
+  async function handleQuestionImageUpload(idx: number, file: File | undefined) {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Επίλεξε αρχείο εικόνας (PNG, JPG, WEBP).");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Η εικόνα πρέπει να είναι έως 5MB.");
+      return;
+    }
+    setUploadingIdx(idx);
+    try {
+      const ext = file.name.split(".").pop()?.toLowerCase() || "png";
+      const path = `${teacherId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const { error } = await supabase.storage.from("quiz-images").upload(path, file, {
+        contentType: file.type,
+        upsert: false,
+      });
+      if (error) throw error;
+      updateQuestion(idx, { image_url: path });
+      toast.success("Η εικόνα προστέθηκε στην ερώτηση!");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Αποτυχία ανεβάσματος εικόνας.");
+    } finally {
+      setUploadingIdx(null);
+    }
+  }
+
+  async function handleAiFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 8 * 1024 * 1024) {
+      toast.error("Το αρχείο πρέπει να είναι έως 8MB.");
+      return;
+    }
+    if (
+      file.type === "text/plain" ||
+      file.type === "text/markdown" ||
+      file.type === "text/csv" ||
+      /\.(txt|md|csv)$/i.test(file.name)
+    ) {
+      const text = await file.text();
+      setAiSourceText((prev) => (prev ? `${prev}\n\n${text}` : text));
+      setAiAttachment(null);
+      toast.success(`Φορτώθηκε το κείμενο από «${file.name}».`);
+      return;
+    }
+    if (file.type === "application/pdf" || file.type.startsWith("image/")) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = String(reader.result ?? "");
+        const base64 = dataUrl.includes(",") ? (dataUrl.split(",")[1] ?? "") : "";
+        if (!base64) {
+          toast.error("Δεν ήταν δυνατή η ανάγνωση του αρχείου.");
+          return;
+        }
+        setAiAttachment({
+          kind: file.type === "application/pdf" ? "pdf" : "image",
+          filename: file.name,
+          mimeType: file.type,
+          base64,
+        });
+      };
+      reader.readAsDataURL(file);
+      return;
+    }
+    toast.error("Υποστηρίζονται PDF, εικόνες (PNG/JPG/WEBP) και αρχεία κειμένου (TXT/MD/CSV).");
+  }
+
   async function handleAiGenerate() {
-    if (!aiTopic.trim()) {
-      toast.error("Γράψε το θέμα του quiz.");
+    if (!aiTopic.trim() && !aiSourceText.trim() && !aiAttachment) {
+      toast.error("Γράψε θέμα, επικόλλησε κείμενο ή επισύναψε έγγραφο/εικόνα.");
       return;
     }
     if (aiTypes.length === 0) {
@@ -143,11 +221,13 @@ export function QuizEditor({
     try {
       const generated = await generateQuizFn({
         data: {
-          topic: aiTopic.trim(),
+          ...(aiTopic.trim() ? { topic: aiTopic.trim() } : {}),
           ...(aiGrade.trim() ? { gradeLevel: aiGrade.trim() } : {}),
           count: aiCount,
           questionTypes: aiTypes,
           language: "Ελληνικά",
+          ...(aiSourceText.trim() ? { sourceText: aiSourceText.trim() } : {}),
+          ...(aiAttachment ? { attachment: aiAttachment } : {}),
         },
       });
       if (!title.trim()) setTitle(generated.title);
@@ -219,6 +299,7 @@ export function QuizEditor({
           teacher_id: teacherId,
           question_type: q.question_type,
           prompt: q.prompt.trim(),
+          image_url: q.image_url ?? null,
           options: q.options as unknown as never,
           correct_answer: correctAnswer as unknown as never,
           points: Math.max(1, q.points || 1),
@@ -346,12 +427,44 @@ export function QuizEditor({
             </div>
 
             <div className="space-y-1.5">
-              <Label>Εκφώνηση</Label>
+              <div className="flex items-center justify-between gap-2">
+                <Label>Εκφώνηση</Label>
+                <label className="inline-flex items-center gap-1.5 text-xs font-medium text-primary cursor-pointer hover:underline">
+                  {uploadingIdx === idx ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <ImagePlus className="h-3.5 w-3.5" />
+                  )}
+                  <span>{q.image_url ? "Αλλαγή εικόνας" : "Προσθήκη εικόνας"}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    disabled={uploadingIdx === idx}
+                    onChange={(e) => handleQuestionImageUpload(idx, e.target.files?.[0])}
+                  />
+                </label>
+              </div>
               <Input
                 placeholder="Γράψε την ερώτηση..."
                 value={q.prompt}
                 onChange={(e) => updateQuestion(idx, { prompt: e.target.value })}
               />
+              {q.image_url ? (
+                <div className="relative inline-block pt-2">
+                  <QuizQuestionImage imageUrl={q.image_url} className="max-h-44 rounded-lg border border-border object-contain" />
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="icon"
+                    className="h-6 w-6 absolute top-3 right-1 rounded-full"
+                    aria-label="Αφαίρεση εικόνας"
+                    onClick={() => updateQuestion(idx, { image_url: null })}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              ) : null}
             </div>
 
             {q.question_type === "multiple_choice" ? (
@@ -478,19 +591,19 @@ export function QuizEditor({
       </div>
 
       <Dialog open={aiOpen} onOpenChange={setAiOpen}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-primary" />
               Παραγωγή Quiz με AI
             </DialogTitle>
             <DialogDescription>
-              Περίγραψε το θέμα και το Lovable AI θα δημιουργήσει αυτόματα τις ερωτήσεις.
+              Δώσε θέμα ή επισύναψε κείμενο, PDF ή εικόνα και το Lovable AI θα παράγει ερωτήσεις και απαντήσεις.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-1.5">
-              <Label htmlFor="ai-topic">Θέμα / Κεφάλαιο *</Label>
+              <Label htmlFor="ai-topic">Θέμα / Οδηγίες (προαιρετικό αν επισυνάψεις υλικό)</Label>
               <Input
                 id="ai-topic"
                 placeholder="π.χ. Ελληνική Επανάσταση 1821 ή Νόμοι του Νεύτωνα"
@@ -509,16 +622,67 @@ export function QuizEditor({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="ai-count">Αριθμός Ερωτήσεων</Label>
+                <Label htmlFor="ai-count">Σύνολο Ερωτήσεων (1–30)</Label>
                 <Input
                   id="ai-count"
                   type="number"
                   min={1}
-                  max={15}
+                  max={30}
                   value={aiCount}
-                  onChange={(e) => setAiCount(Math.min(15, Math.max(1, Number(e.target.value) || 5)))}
+                  onChange={(e) => setAiCount(Math.min(30, Math.max(1, Number(e.target.value) || 5)))}
                 />
               </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[5, 10, 15, 20].map((preset) => (
+                <Button
+                  key={preset}
+                  type="button"
+                  size="sm"
+                  variant={aiCount === preset ? "default" : "outline"}
+                  className="h-7 px-2.5 text-xs"
+                  onClick={() => setAiCount(preset)}
+                >
+                  {preset} ερωτήσεις
+                </Button>
+              ))}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="ai-source-text">Επικόλληση κειμένου / σημειώσεων (προαιρετικό)</Label>
+              <Textarea
+                id="ai-source-text"
+                rows={3}
+                placeholder="Επικόλλησε εδώ ένα απόσπασμα μαθήματος, άρθρο ή σημειώσεις..."
+                value={aiSourceText}
+                onChange={(e) => setAiSourceText(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="ai-file">Επισύναψη εγγράφου ή εικόνας (PDF, TXT, PNG, JPG)</Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="ai-file"
+                  type="file"
+                  accept=".pdf,.txt,.md,.csv,image/*"
+                  onChange={handleAiFileChange}
+                />
+              </div>
+              {aiAttachment ? (
+                <div className="flex items-center justify-between rounded-md border border-border bg-secondary/50 px-3 py-1.5 text-xs">
+                  <span className="inline-flex items-center gap-1.5 truncate">
+                    <Paperclip className="h-3.5 w-3.5 text-primary shrink-0" />
+                    {aiAttachment.filename}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setAiAttachment(null)}
+                    className="text-muted-foreground hover:text-foreground ml-2"
+                    aria-label="Αφαίρεση αρχείου"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ) : null}
             </div>
             <div className="space-y-2">
               <Label>Τύποι Ερωτήσεων</Label>

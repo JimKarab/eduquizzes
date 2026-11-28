@@ -4,6 +4,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { GraduationCap, CheckCircle2, XCircle, Send } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { gradeSubmission, QUESTION_TYPE_LABELS, type MatchingPair, type QuestionType } from "@/lib/quiz-types";
+import { QuizQuestionImage } from "@/components/QuizQuestionImage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -221,6 +222,7 @@ function StudentQuizPage() {
                   </span>
                 </div>
                 <p className="text-base font-semibold">{q.prompt}</p>
+                {q.image_url ? <QuizQuestionImage imageUrl={q.image_url} /> : null}
 
                 {q.question_type === "multiple_choice" && Array.isArray(q.options) ? (
                   <div className="space-y-2">
