@@ -139,6 +139,7 @@ export type Database = {
           max_score: number
           percentage: number
           quiz_id: string
+          retake_allowed: boolean
           score: number
           student_email: string | null
           student_name: string
@@ -150,6 +151,7 @@ export type Database = {
           max_score?: number
           percentage?: number
           quiz_id: string
+          retake_allowed?: boolean
           score?: number
           student_email?: string | null
           student_name: string
@@ -161,6 +163,7 @@ export type Database = {
           max_score?: number
           percentage?: number
           quiz_id?: string
+          retake_allowed?: boolean
           score?: number
           student_email?: string | null
           student_name?: string
@@ -183,6 +186,7 @@ export type Database = {
           description: string | null
           id: string
           is_published: boolean
+          require_student_email: boolean
           share_code: string
           teacher_id: string
           title: string
@@ -194,6 +198,7 @@ export type Database = {
           description?: string | null
           id?: string
           is_published?: boolean
+          require_student_email?: boolean
           share_code: string
           teacher_id: string
           title: string
@@ -205,6 +210,7 @@ export type Database = {
           description?: string | null
           id?: string
           is_published?: boolean
+          require_student_email?: boolean
           share_code?: string
           teacher_id?: string
           title?: string

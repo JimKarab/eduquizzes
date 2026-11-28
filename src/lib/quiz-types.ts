@@ -1,8 +1,27 @@
-export type QuestionType = "multiple_choice" | "true_false" | "matching" | "short_answer";
+export type QuestionType =
+  | "multiple_choice"
+  | "true_false"
+  | "matching"
+  | "short_answer"
+  | "image_matching"
+  | "image_pins";
 
 export interface MatchingPair {
   left: string;
   right: string;
+}
+
+export interface ImageMatchingPair {
+  id: string;
+  image_url: string;
+  label: string;
+}
+
+export interface ImagePin {
+  id: string;
+  x: number;
+  y: number;
+  label: string;
 }
 
 export interface QuizQuestionDraft {
@@ -10,7 +29,7 @@ export interface QuizQuestionDraft {
   question_type: QuestionType;
   prompt: string;
   image_url?: string | null;
-  options: string[] | MatchingPair[];
+  options: string[] | MatchingPair[] | ImageMatchingPair[] | ImagePin[];
   correct_answer: string | boolean | Record<string, string>;
   points: number;
   position: number;
@@ -21,6 +40,8 @@ export const QUESTION_TYPE_LABELS: Record<QuestionType, string> = {
   true_false: "Σωστό / Λάθος",
   matching: "Αντιστοίχιση",
   short_answer: "Σύντομη απάντηση",
+  image_matching: "Αντιστοίχιση με εικόνα",
+  image_pins: "Ετικέτες σε εικόνα (Pins)",
 };
 
 export function generateShareCode(): string {
@@ -61,7 +82,11 @@ export function gradeSubmission(
       const expected = String(q.correct_answer ?? "").trim().toLowerCase();
       const actual = String(given ?? "").trim().toLowerCase();
       isCorrect = expected.length > 0 && actual === expected;
-    } else if (q.question_type === "matching") {
+    } else if (
+      q.question_type === "matching" ||
+      q.question_type === "image_matching" ||
+      q.question_type === "image_pins"
+    ) {
       const expectedMap =
         q.correct_answer && typeof q.correct_answer === "object"
           ? (q.correct_answer as Record<string, string>)

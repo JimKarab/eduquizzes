@@ -5,12 +5,15 @@ import { Sparkles, Plus, Trash2, Save, Loader2, ImagePlus, Paperclip, X } from "
 import { supabase } from "@/integrations/supabase/client";
 import { generateQuizFn } from "@/lib/ai/generate-quiz.functions";
 import { QuizQuestionImage } from "@/components/QuizQuestionImage";
+import { ImagePinsEditor } from "@/components/ImagePinsEditor";
 import {
   QUESTION_TYPE_LABELS,
   generateShareCode,
   type QuestionType,
   type QuizQuestionDraft,
   type MatchingPair,
+  type ImageMatchingPair,
+  type ImagePin,
 } from "@/lib/quiz-types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,6 +45,7 @@ interface QuizEditorProps {
   initialDescription?: string;
   initialClassId?: string | null;
   initialPublished?: boolean;
+  initialRequireStudentEmail?: boolean;
   initialQuestions?: QuizQuestionDraft[];
 }
 
@@ -80,6 +84,30 @@ function createBlankQuestion(type: QuestionType, position: number): QuizQuestion
       position,
     };
   }
+  if (type === "image_matching") {
+    return {
+      question_type: "image_matching",
+      prompt: "Αντιστοίχισε κάθε εικόνα με τη σωστή ετικέτα:",
+      options: [
+        { id: `img_${Date.now()}_1`, image_url: "", label: "" },
+        { id: `img_${Date.now()}_2`, image_url: "", label: "" },
+      ],
+      correct_answer: {},
+      points: 2,
+      position,
+    };
+  }
+  if (type === "image_pins") {
+    return {
+      question_type: "image_pins",
+      prompt: "Τοποθέτησε τη σωστή ετικέτα σε κάθε pin της εικόνας:",
+      image_url: null,
+      options: [],
+      correct_answer: {},
+      points: 2,
+      position,
+    };
+  }
   return {
     question_type: "short_answer",
     prompt: "",
@@ -97,6 +125,7 @@ export function QuizEditor({
   initialDescription = "",
   initialClassId = null,
   initialPublished = true,
+  initialRequireStudentEmail = true,
   initialQuestions = [],
 }: QuizEditorProps) {
   const navigate = useNavigate();
@@ -106,6 +135,7 @@ export function QuizEditor({
   const [description, setDescription] = useState(initialDescription);
   const [classId, setClassId] = useState<string>(initialClassId ?? "none");
   const [isPublished, setIsPublished] = useState(initialPublished);
+  const [requireStudentEmail, setRequireStudentEmail] = useState(initialRequireStudentEmail);
   const [questions, setQuestions] = useState<QuizQuestionDraft[]>(
     initialQuestions.length > 0 ? initialQuestions : [createBlankQuestion("multiple_choice", 0)],
   );
@@ -122,6 +152,7 @@ export function QuizEditor({
     base64: string;
   } | null>(null);
   const [uploadingIdx, setUploadingIdx] = useState<number | null>(null);
+  const [uploadingPairKey, setUploadingPairKey] = useState<string | null>(null);
   const [aiTypes, setAiTypes] = useState<QuestionType[]>([
     "multiple_choice",
     "true_false",
@@ -164,6 +195,43 @@ export function QuizEditor({
       toast.error(err instanceof Error ? err.message : "Αποτυχία ανεβάσματος εικόνας.");
     } finally {
       setUploadingIdx(null);
+    }
+  }
+
+  async function handleMatchingPairImageUpload(idx: number, pairId: string, file: File | undefined) {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Επίλεξε αρχείο εικόνας (PNG, JPG, WEBP).");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Η εικόνα πρέπει να είναι έως 5MB.");
+      return;
+    }
+    const key = `${idx}-${pairId}`;
+    setUploadingPairKey(key);
+    try {
+      const ext = file.name.split(".").pop()?.toLowerCase() || "png";
+      const path = `${teacherId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const { error } = await supabase.storage.from("quiz-images").upload(path, file, {
+        contentType: file.type,
+        upsert: false,
+      });
+      if (error) throw error;
+      setQuestions((prev) =>
+        prev.map((q, i) => {
+          if (i !== idx) return q;
+          const pairs = (q.options as ImageMatchingPair[]).map((p) =>
+            p.id === pairId ? { ...p, image_url: path } : p,
+          );
+          return { ...q, options: pairs };
+        }),
+      );
+      toast.success("Η εικόνα προστέθηκε!");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Αποτυχία ανεβάσματος εικόνας.");
+    } finally {
+      setUploadingPairKey(null);
     }
   }
 
@@ -259,6 +327,7 @@ export function QuizEditor({
             description: description.trim() || null,
             class_id: selectedClassId,
             is_published: isPublished,
+            require_student_email: requireStudentEmail,
             updated_at: new Date().toISOString(),
           })
           .eq("id", targetQuizId);
@@ -279,6 +348,7 @@ export function QuizEditor({
             class_id: selectedClassId,
             share_code: generateShareCode(),
             is_published: isPublished,
+            require_student_email: requireStudentEmail,
           })
           .select("id")
           .single();
@@ -292,6 +362,18 @@ export function QuizEditor({
           const pairs = (q.options as MatchingPair[]).filter((p) => p.left.trim() && p.right.trim());
           const map: Record<string, string> = {};
           for (const p of pairs) map[p.left.trim()] = p.right.trim();
+          correctAnswer = map;
+        } else if (q.question_type === "image_matching") {
+          const pairs = (q.options as ImageMatchingPair[]).filter(
+            (p) => p.image_url && p.label.trim(),
+          );
+          const map: Record<string, string> = {};
+          for (const p of pairs) map[p.id] = p.label.trim();
+          correctAnswer = map;
+        } else if (q.question_type === "image_pins") {
+          const pins = (q.options as ImagePin[]).filter((p) => p.label.trim());
+          const map: Record<string, string> = {};
+          for (const p of pins) map[p.id] = p.label.trim();
           correctAnswer = map;
         }
         return {
@@ -395,6 +477,17 @@ export function QuizEditor({
             Δημοσιευμένο (οι μαθητές μπορούν να το ανοίξουν από το link)
           </Label>
         </div>
+
+        <div className="flex items-center gap-3">
+          <Switch
+            id="quiz-req-email"
+            checked={requireStudentEmail}
+            onCheckedChange={setRequireStudentEmail}
+          />
+          <Label htmlFor="quiz-req-email" className="cursor-pointer">
+            Υποχρεωτικό email & όνομα μαθητή (1 προσπάθεια ανά μαθητή, με δυνατότητα επανάληψης από εσένα)
+          </Label>
+        </div>
       </div>
 
       <div className="space-y-4">
@@ -450,7 +543,7 @@ export function QuizEditor({
                 value={q.prompt}
                 onChange={(e) => updateQuestion(idx, { prompt: e.target.value })}
               />
-              {q.image_url ? (
+              {q.image_url && q.question_type !== "image_pins" ? (
                 <div className="relative inline-block pt-2">
                   <QuizQuestionImage imageUrl={q.image_url} className="max-h-44 rounded-lg border border-border object-contain" />
                   <Button
@@ -571,12 +664,117 @@ export function QuizEditor({
                 />
               </div>
             ) : null}
+
+            {q.question_type === "image_matching" ? (
+              <div className="space-y-3">
+                <Label className="text-xs text-muted-foreground">
+                  Ζεύγη Εικόνας → Ετικέτας (ανέβασε εικόνα και γράψε τη σωστή αντιστοιχία)
+                </Label>
+                {(q.options as ImageMatchingPair[]).map((pair, pIdx) => {
+                  const pairKey = `${idx}-${pair.id}`;
+                  return (
+                    <div
+                      key={pair.id}
+                      className="grid sm:grid-cols-[auto_1fr_auto] gap-3 items-center rounded-lg border border-border p-3"
+                    >
+                      <div className="flex items-center gap-2">
+                        {pair.image_url ? (
+                          <QuizQuestionImage
+                            imageUrl={pair.image_url}
+                            className="h-16 w-16 rounded-md border border-border object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-16 w-16 items-center justify-center rounded-md border border-dashed border-border text-xs text-muted-foreground">
+                            Εικόνα
+                          </div>
+                        )}
+                        <label className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs font-medium cursor-pointer hover:bg-secondary/60">
+                          {uploadingPairKey === pairKey ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <ImagePlus className="h-3.5 w-3.5 text-primary" />
+                          )}
+                          <span>{pair.image_url ? "Αλλαγή" : "Ανέβασμα"}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            disabled={uploadingPairKey === pairKey}
+                            onChange={(e) =>
+                              handleMatchingPairImageUpload(idx, pair.id, e.target.files?.[0])
+                            }
+                          />
+                        </label>
+                      </div>
+                      <Input
+                        placeholder={`Ετικέτα για εικόνα ${pIdx + 1}`}
+                        value={pair.label}
+                        onChange={(e) => {
+                          const next = (q.options as ImageMatchingPair[]).map((p) =>
+                            p.id === pair.id ? { ...p, label: e.target.value } : p,
+                          );
+                          updateQuestion(idx, { options: next });
+                        }}
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Αφαίρεση ζεύγους"
+                        onClick={() =>
+                          updateQuestion(idx, {
+                            options: (q.options as ImageMatchingPair[]).filter((p) => p.id !== pair.id),
+                          })
+                        }
+                      >
+                        <Trash2 className="h-4 w-4 text-muted-foreground" />
+                      </Button>
+                    </div>
+                  );
+                })}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    updateQuestion(idx, {
+                      options: [
+                        ...(q.options as ImageMatchingPair[]),
+                        { id: `img_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, image_url: "", label: "" },
+                      ],
+                    })
+                  }
+                >
+                  <Plus className="mr-1 h-3.5 w-3.5" />
+                  Προσθήκη ζεύγους εικόνας
+                </Button>
+              </div>
+            ) : null}
+
+            {q.question_type === "image_pins" ? (
+              <ImagePinsEditor
+                imageUrl={q.image_url}
+                pins={Array.isArray(q.options) ? (q.options as ImagePin[]) : []}
+                uploading={uploadingIdx === idx}
+                onUploadImage={(file) => handleQuestionImageUpload(idx, file)}
+                onChangePins={(nextPins) => updateQuestion(idx, { options: nextPins })}
+              />
+            ) : null}
           </div>
         ))}
       </div>
 
       <div className="flex flex-wrap gap-2">
-        {(["multiple_choice", "true_false", "matching", "short_answer"] as QuestionType[]).map((type) => (
+        {(
+          [
+            "multiple_choice",
+            "true_false",
+            "matching",
+            "short_answer",
+            "image_matching",
+            "image_pins",
+          ] as QuestionType[]
+        ).map((type) => (
           <Button
             key={type}
             type="button"

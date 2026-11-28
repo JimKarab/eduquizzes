@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Download, Trash2, Copy, Users, TrendingUp, Award } from "lucide-react";
+import { ArrowLeft, Download, Trash2, Copy, Users, TrendingUp, Award, RotateCcw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { exportSubmissionsToClassroomCsv } from "@/lib/quiz-types";
 import { Button } from "@/components/ui/button";
@@ -59,6 +59,26 @@ function QuizResultsPage() {
       queryClient.invalidateQueries({ queryKey: ["quiz-results", quizId] });
       toast.success("Η υποβολή διαγράφηκε.");
     },
+  });
+
+  const toggleRetake = useMutation({
+    mutationFn: async ({ id, allow }: { id: string; allow: boolean }) => {
+      const { error } = await supabase
+        .from("quiz_submissions")
+        .update({ retake_allowed: allow })
+        .eq("id", id);
+      if (error) throw error;
+      return allow;
+    },
+    onSuccess: (allow) => {
+      queryClient.invalidateQueries({ queryKey: ["quiz-results", quizId] });
+      toast.success(
+        allow
+          ? "Δόθηκε ξανά δικαίωμα στον μαθητή να κάνει το quiz!"
+          : "Ανακλήθηκε το δικαίωμα επανάληψης.",
+      );
+    },
+    onError: () => toast.error("Αποτυχία ενημέρωσης δικαιώματος επανάληψης."),
   });
 
   if (isLoading || !data) {
@@ -156,6 +176,7 @@ function QuizResultsPage() {
                 <TableHead>Βαθμολογία</TableHead>
                 <TableHead>Ποσοστό</TableHead>
                 <TableHead>Ημερομηνία</TableHead>
+                <TableHead>Επανάληψη</TableHead>
                 <TableHead className="w-12" />
               </TableRow>
             </TableHeader>
@@ -182,6 +203,24 @@ function QuizResultsPage() {
                   </TableCell>
                   <TableCell className="text-xs text-muted-foreground">
                     {new Date(sub.submitted_at).toLocaleString("el-GR")}
+                  </TableCell>
+                  <TableCell>
+                    {sub.student_email ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={sub.retake_allowed ? "secondary" : "outline"}
+                        disabled={toggleRetake.isPending}
+                        onClick={() =>
+                          toggleRetake.mutate({ id: sub.id, allow: !sub.retake_allowed })
+                        }
+                      >
+                        <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+                        {sub.retake_allowed ? "Επιτρέπεται" : "Δώσε ξανά δικαίωμα"}
+                      </Button>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">Χωρίς email</span>
+                    )}
                   </TableCell>
                   <TableCell>
                     <Button

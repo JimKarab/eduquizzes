@@ -26,6 +26,34 @@ describe("gradeSubmission", () => {
     expect(graded.maxScore).toBe(6);
     expect(graded.percentage).toBe(100);
   });
+
+  it("grades image_matching and image_pins questions accurately", () => {
+    const questions = [
+      {
+        id: "q_img",
+        question_type: "image_matching",
+        correct_answer: { img_1: "Ήλιος", img_2: "Σελήνη" },
+        points: 2,
+      },
+      {
+        id: "q_pins",
+        question_type: "image_pins",
+        correct_answer: { pin_1: "Πυρήνας", pin_2: "Κυτταρόπλασμα" },
+        points: 3,
+      },
+    ];
+
+    const graded = gradeSubmission(questions, {
+      q_img: { img_1: "Ήλιος", img_2: "Σελήνη" },
+      q_pins: { pin_1: "Πυρήνας", pin_2: "Λάθος" },
+    });
+
+    expect(graded.score).toBe(2);
+    expect(graded.maxScore).toBe(5);
+    expect(graded.percentage).toBe(40);
+    expect(graded.results["q_img"]).toBe(true);
+    expect(graded.results["q_pins"]).toBe(false);
+  });
 });
 
 describe("parseClassroomCsv", () => {

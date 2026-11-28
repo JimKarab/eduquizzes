@@ -18,7 +18,33 @@ export const getPublishedQuizImageUrlFn = createServerFn({ method: "POST" })
       .limit(1)
       .maybeSingle();
 
-    if (error || !question) {
+    let allowed = Boolean(!error && question);
+
+    if (!allowed) {
+      const { data: imgMatchQuestions } = await supabaseAdmin
+        .from("quiz_questions")
+        .select("options, quizzes!inner(is_published)")
+        .eq("question_type", "image_matching")
+        .eq("quizzes.is_published", true);
+
+      for (const row of imgMatchQuestions ?? []) {
+        if (Array.isArray(row.options)) {
+          const found = row.options.some(
+            (item) =>
+              item &&
+              typeof item === "object" &&
+              "image_url" in item &&
+              (item as { image_url?: unknown }).image_url === data.imagePath,
+          );
+          if (found) {
+            allowed = true;
+            break;
+          }
+        }
+      }
+    }
+
+    if (!allowed) {
       return { signedUrl: null };
     }
 

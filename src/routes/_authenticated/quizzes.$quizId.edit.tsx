@@ -2,7 +2,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { QuizEditor } from "@/components/QuizEditor";
-import type { QuestionType, QuizQuestionDraft, MatchingPair } from "@/lib/quiz-types";
+import type {
+  QuestionType,
+  QuizQuestionDraft,
+  MatchingPair,
+  ImageMatchingPair,
+  ImagePin,
+} from "@/lib/quiz-types";
 
 export const Route = createFileRoute("/_authenticated/quizzes/$quizId/edit")({
   head: () => ({
@@ -44,7 +50,7 @@ function EditQuizPage() {
     question_type: q.question_type as QuestionType,
     prompt: q.prompt,
     image_url: q.image_url ?? null,
-    options: (q.options as unknown as string[] | MatchingPair[]) ?? [],
+    options: (q.options as unknown as string[] | MatchingPair[] | ImageMatchingPair[] | ImagePin[]) ?? [],
     correct_answer: q.correct_answer as unknown as string | boolean | Record<string, string>,
     points: q.points,
     position: q.position,
@@ -58,6 +64,7 @@ function EditQuizPage() {
       initialDescription={data.quiz.description ?? ""}
       initialClassId={data.quiz.class_id}
       initialPublished={data.quiz.is_published}
+      initialRequireStudentEmail={data.quiz.require_student_email}
       initialQuestions={mappedQuestions}
     />
   );

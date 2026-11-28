@@ -3,8 +3,16 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { GraduationCap, CheckCircle2, XCircle, Send } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { gradeSubmission, QUESTION_TYPE_LABELS, type MatchingPair, type QuestionType } from "@/lib/quiz-types";
+import {
+  QUESTION_TYPE_LABELS,
+  type MatchingPair,
+  type ImageMatchingPair,
+  type ImagePin,
+  type QuestionType,
+} from "@/lib/quiz-types";
+import { submitQuizAttemptFn } from "@/lib/quiz-submission.functions";
 import { QuizQuestionImage } from "@/components/QuizQuestionImage";
+import { ImagePinsStudent } from "@/components/ImagePinsStudent";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -73,6 +81,11 @@ function StudentQuizPage() {
           .map((p) => p.right)
           .filter(Boolean);
         map[q.id] = [...rights].sort((a, b) => a.localeCompare(b, "el"));
+      } else if (q.question_type === "image_matching" && Array.isArray(q.options)) {
+        const labels = (q.options as unknown as ImageMatchingPair[])
+          .map((p) => p.label)
+          .filter(Boolean);
+        map[q.id] = [...labels].sort((a, b) => a.localeCompare(b, "el"));
       }
     }
     return map;
@@ -82,19 +95,18 @@ function StudentQuizPage() {
     mutationFn: async () => {
       if (!data) throw new Error("Το quiz δεν βρέθηκε.");
       if (!studentName.trim()) throw new Error("Συμπλήρωσε το ονοματεπώνυμό σου.");
+      if (data.quiz.require_student_email && !studentEmail.trim()) {
+        throw new Error("Συμπλήρωσε το email σου.");
+      }
 
-      const graded = gradeSubmission(data.questions, answers);
-      const { error: insertErr } = await supabase.from("quiz_submissions").insert({
-        quiz_id: data.quiz.id,
-        student_name: studentName.trim(),
-        student_email: studentEmail.trim() || null,
-        answers: answers as unknown as never,
-        score: graded.score,
-        max_score: graded.maxScore,
-        percentage: graded.percentage,
+      return await submitQuizAttemptFn({
+        data: {
+          quizId: data.quiz.id,
+          studentName: studentName.trim(),
+          studentEmail: studentEmail.trim(),
+          answers,
+        },
       });
-      if (insertErr) throw insertErr;
-      return graded;
     },
     onSuccess: (graded) => {
       setSubmittedResult(graded);
@@ -200,10 +212,13 @@ function StudentQuizPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="st-mail">Email (προαιρετικό)</Label>
+                <Label htmlFor="st-mail">
+                  {quiz.require_student_email ? "Email Μαθητή *" : "Email (προαιρετικό)"}
+                </Label>
                 <Input
                   id="st-mail"
                   type="email"
+                  required={quiz.require_student_email}
                   placeholder="nikos@school.gr"
                   value={studentEmail}
                   onChange={(e) => setStudentEmail(e.target.value)}
@@ -222,7 +237,9 @@ function StudentQuizPage() {
                   </span>
                 </div>
                 <p className="text-base font-semibold">{q.prompt}</p>
-                {q.image_url ? <QuizQuestionImage imageUrl={q.image_url} /> : null}
+                {q.image_url && q.question_type !== "image_pins" ? (
+                  <QuizQuestionImage imageUrl={q.image_url} />
+                ) : null}
 
                 {q.question_type === "multiple_choice" && Array.isArray(q.options) ? (
                   <div className="space-y-2">
@@ -306,6 +323,56 @@ function StudentQuizPage() {
                     placeholder="Γράψε την απάντησή σου..."
                     value={String(answers[q.id] ?? "")}
                     onChange={(e) => setAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))}
+                  />
+                ) : null}
+
+                {q.question_type === "image_matching" && Array.isArray(q.options) ? (
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {(q.options as unknown as ImageMatchingPair[]).map((pair) => {
+                      const currentMap = (answers[q.id] as Record<string, string> | undefined) ?? {};
+                      return (
+                        <div
+                          key={pair.id}
+                          className="rounded-xl border border-border bg-background p-3 space-y-3"
+                        >
+                          {pair.image_url ? (
+                            <QuizQuestionImage
+                              imageUrl={pair.image_url}
+                              className="h-36 w-full rounded-lg object-contain bg-secondary/30"
+                            />
+                          ) : null}
+                          <Select
+                            value={currentMap[pair.id] ?? ""}
+                            onValueChange={(val) =>
+                              setAnswers((prev) => ({
+                                ...prev,
+                                [q.id]: { ...currentMap, [pair.id]: val },
+                              }))
+                            }
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Επίλεξε αντιστοιχία..." />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {(matchingChoicesByQuestion[q.id] ?? []).map((opt) => (
+                                <SelectItem key={opt} value={opt}>
+                                  {opt}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : null}
+
+                {q.question_type === "image_pins" && Array.isArray(q.options) ? (
+                  <ImagePinsStudent
+                    imageUrl={q.image_url}
+                    pins={q.options as unknown as ImagePin[]}
+                    value={(answers[q.id] as Record<string, string> | undefined) ?? {}}
+                    onChange={(nextMap) => setAnswers((prev) => ({ ...prev, [q.id]: nextMap }))}
                   />
                 ) : null}
               </div>
