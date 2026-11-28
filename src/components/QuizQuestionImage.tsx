@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { getPublishedQuizImageUrlFn } from "@/lib/quiz-image.functions";
 
 export function QuizQuestionImage({
   imageUrl,
@@ -25,8 +26,14 @@ export function QuizQuestionImage({
     supabase.storage
       .from("quiz-images")
       .createSignedUrl(imageUrl, 3600)
-      .then(({ data }) => {
-        if (active && data?.signedUrl) setResolvedUrl(data.signedUrl);
+      .then(async ({ data }) => {
+        if (!active) return;
+        if (data?.signedUrl) {
+          setResolvedUrl(data.signedUrl);
+          return;
+        }
+        const res = await getPublishedQuizImageUrlFn({ data: { imagePath: imageUrl } });
+        if (active && res.signedUrl) setResolvedUrl(res.signedUrl);
       });
     return () => {
       active = false;
