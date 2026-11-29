@@ -153,7 +153,8 @@ export function QuizEditor({
   } | null>(null);
   const [uploadingIdx, setUploadingIdx] = useState<number | null>(null);
   const [uploadingPairKey, setUploadingPairKey] = useState<string | null>(null);
-  const [aiTypes, setAiTypes] = useState<QuestionType[]>([
+  type AiQuestionType = "multiple_choice" | "true_false" | "matching" | "short_answer";
+  const [aiTypes, setAiTypes] = useState<AiQuestionType[]>([
     "multiple_choice",
     "true_false",
     "matching",
@@ -404,7 +405,7 @@ export function QuizEditor({
     setQuestions((prev) => prev.map((q, i) => (i === idx ? { ...q, ...patch } : q)));
   }
 
-  function toggleAiType(t: QuestionType) {
+  function toggleAiType(t: AiQuestionType) {
     setAiTypes((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]));
   }
 
@@ -885,7 +886,7 @@ export function QuizEditor({
             <div className="space-y-2">
               <Label>Τύποι Ερωτήσεων</Label>
               <div className="grid grid-cols-2 gap-2">
-                {(["multiple_choice", "true_false", "matching", "short_answer"] as QuestionType[]).map(
+                {(["multiple_choice", "true_false", "matching", "short_answer"] as AiQuestionType[]).map(
                   (t) => (
                     <label key={t} className="flex items-center gap-2 text-sm cursor-pointer">
                       <Checkbox checked={aiTypes.includes(t)} onCheckedChange={() => toggleAiType(t)} />
