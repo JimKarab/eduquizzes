@@ -1,6 +1,8 @@
 import { createFileRoute, Link, Outlet, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
-import { GraduationCap, LayoutDashboard, Users, PlusCircle, LogOut } from "lucide-react";
+import { LayoutDashboard, Users, PlusCircle, LogOut, BookOpen, FileBarChart } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { BrandLogo } from "@/components/BrandLogo";
+import { ensureUserRole, type UserRole } from "@/lib/auth-role";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
@@ -13,38 +15,46 @@ export const Route = createFileRoute("/_authenticated")({
     if (!user) {
       throw redirect({ to: "/" });
     }
-    return { user };
+    const role: UserRole = await ensureUserRole();
+    return { user, role };
   },
   component: AuthenticatedLayout,
 });
 
 function AuthenticatedLayout() {
-  const { user } = Route.useRouteContext();
+  const { user, role, queryClient } = Route.useRouteContext();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   async function handleSignOut() {
+    await queryClient.cancelQueries();
+    queryClient.clear();
     await supabase.auth.signOut();
     toast.success("Αποσυνδέθηκες επιτυχώς.");
-    navigate({ to: "/" });
+    navigate({ to: "/", replace: true });
   }
 
-  const navItems = [
-    { to: "/dashboard" as const, label: "Επισκόπηση", icon: LayoutDashboard },
-    { to: "/classes" as const, label: "Τάξεις", icon: Users },
-    { to: "/quizzes/new" as const, label: "Νέο Quiz", icon: PlusCircle },
-  ];
+  const navItems =
+    role === "student"
+      ? [
+          { to: "/student" as const, label: "Οι Τάξεις μου", icon: BookOpen },
+          { to: "/student/report" as const, label: "Το Report μου", icon: FileBarChart },
+        ]
+      : [
+          { to: "/dashboard" as const, label: "Επισκόπηση", icon: LayoutDashboard },
+          { to: "/classes" as const, label: "Τάξεις", icon: Users },
+          { to: "/quizzes/new" as const, label: "Νέο Quiz", icon: PlusCircle },
+        ];
+
+  const homeLink = role === "student" ? "/student" : "/dashboard";
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
       <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur-xs">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex items-center gap-6 min-w-0">
-            <Link to="/dashboard" className="flex items-center gap-2.5 shrink-0">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <GraduationCap className="h-5 w-5" />
-              </div>
-              <span className="font-display text-lg font-bold tracking-tight">EduQuiz</span>
+            <Link to={homeLink} className="shrink-0">
+              <BrandLogo compact />
             </Link>
 
             <nav className="hidden md:flex items-center gap-1">

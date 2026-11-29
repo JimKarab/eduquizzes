@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Sparkles, Link2, Users, BarChart3, GraduationCap, ArrowRight } from "lucide-react";
+import { Sparkles, Link2, Users, BarChart3, ArrowRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { TeacherAuthButtons } from "@/components/GoogleSignInButton";
+import { AuthPanel } from "@/components/AuthPanel";
+import { BrandLogo } from "@/components/BrandLogo";
+import { consumePendingJoinCode, ensureUserRole, type UserRole } from "@/lib/auth-role";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
@@ -53,27 +55,42 @@ const FEATURES = [
 function Index() {
   const navigate = useNavigate();
   const [signedInEmail, setSignedInEmail] = useState<string | null>(null);
+  const [userRole, setUserRole] = useState<UserRole>("teacher");
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      setSignedInEmail(data.user?.email ?? null);
+    supabase.auth.getUser().then(async ({ data }) => {
+      if (data.user) {
+        setSignedInEmail(data.user.email ?? null);
+        const role = await ensureUserRole();
+        setUserRole(role);
+        const pendingJoin = consumePendingJoinCode();
+        if (pendingJoin) {
+          navigate({ to: "/join/$joinCode", params: { joinCode: pendingJoin } });
+        }
+      }
     });
-  }, []);
+  }, [navigate]);
+
+  function goToPortal(role: UserRole) {
+    const pendingJoin = consumePendingJoinCode();
+    if (pendingJoin) {
+      navigate({ to: "/join/$joinCode", params: { joinCode: pendingJoin } });
+      return;
+    }
+    navigate({ to: role === "student" ? "/student" : "/dashboard" });
+  }
+
+  const portalPath = userRole === "student" ? "/student" : "/dashboard";
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
       <header className="border-b border-border bg-card/80 backdrop-blur-xs sticky top-0 z-20">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <GraduationCap className="h-5 w-5" />
-            </div>
-            <span className="font-display text-xl font-bold tracking-tight">EduQuiz</span>
-          </div>
+          <BrandLogo />
           {signedInEmail ? (
             <Button asChild size="sm">
-              <Link to="/dashboard">
-                Άνοιγμα Dashboard
+              <Link to={portalPath}>
+                {userRole === "student" ? "Πύλη Μαθητή" : "Άνοιγμα Dashboard"}
                 <ArrowRight className="ml-1.5 h-4 w-4" />
               </Link>
             </Button>
@@ -106,8 +123,8 @@ function Index() {
                     Έχεις συνδεθεί ως <span className="font-medium text-foreground">{signedInEmail}</span>.
                   </p>
                   <Button asChild size="lg" className="w-full">
-                    <Link to="/dashboard">
-                      Μετάβαση στο Dashboard
+                    <Link to={portalPath}>
+                      {userRole === "student" ? "Μετάβαση στην Πύλη Μαθητή" : "Μετάβαση στο Dashboard"}
                       <ArrowRight className="ml-2 h-4 w-4" />
                     </Link>
                   </Button>
@@ -115,13 +132,9 @@ function Index() {
               ) : (
                 <div className="space-y-5">
                   <div className="space-y-1.5">
-                    <h2 className="text-xl font-semibold">Είσοδος Καθηγητή</h2>
-                    <p className="text-sm text-muted-foreground">
-                      Κάθε καθηγητής έχει τον δικό του ιδιωτικό χώρο με τις τάξεις, τα quiz και τα
-                      αποτελέσματα των μαθητών του.
-                    </p>
+                    <h2 className="text-xl font-semibold">Είσοδος / Εγγραφή</h2>
                   </div>
-                  <TeacherAuthButtons onAuthenticated={() => navigate({ to: "/dashboard" })} />
+                  <AuthPanel onAuthenticated={goToPortal} />
                 </div>
               )}
             </div>

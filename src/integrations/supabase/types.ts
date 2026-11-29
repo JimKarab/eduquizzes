@@ -19,24 +19,30 @@ export type Database = {
           class_id: string
           created_at: string
           id: string
+          status: string
           student_email: string | null
           student_name: string
+          student_user_id: string | null
           teacher_id: string
         }
         Insert: {
           class_id: string
           created_at?: string
           id?: string
+          status?: string
           student_email?: string | null
           student_name: string
+          student_user_id?: string | null
           teacher_id: string
         }
         Update: {
           class_id?: string
           created_at?: string
           id?: string
+          status?: string
           student_email?: string | null
           student_name?: string
+          student_user_id?: string | null
           teacher_id?: string
         }
         Relationships: [
@@ -54,6 +60,7 @@ export type Database = {
           created_at: string
           google_classroom_id: string | null
           id: string
+          join_code: string | null
           name: string
           section: string | null
           subject: string | null
@@ -64,6 +71,7 @@ export type Database = {
           created_at?: string
           google_classroom_id?: string | null
           id?: string
+          join_code?: string | null
           name: string
           section?: string | null
           subject?: string | null
@@ -74,6 +82,7 @@ export type Database = {
           created_at?: string
           google_classroom_id?: string | null
           id?: string
+          join_code?: string | null
           name?: string
           section?: string | null
           subject?: string | null
@@ -143,6 +152,7 @@ export type Database = {
           score: number
           student_email: string | null
           student_name: string
+          student_user_id: string | null
           submitted_at: string
         }
         Insert: {
@@ -155,6 +165,7 @@ export type Database = {
           score?: number
           student_email?: string | null
           student_name: string
+          student_user_id?: string | null
           submitted_at?: string
         }
         Update: {
@@ -167,6 +178,7 @@ export type Database = {
           score?: number
           student_email?: string | null
           student_name?: string
+          student_user_id?: string | null
           submitted_at?: string
         }
         Relationships: [
@@ -226,15 +238,60 @@ export type Database = {
           },
         ]
       }
+      user_roles: {
+        Row: {
+          created_at: string
+          full_name: string | null
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          full_name?: string | null
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          full_name?: string | null
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_student_in_class: { Args: { _class_id: string }; Returns: boolean }
+      join_class_by_code: {
+        Args: { _join_code: string; _student_name?: string }
+        Returns: {
+          class_id: string
+          class_name: string
+        }[]
+      }
+      set_initial_role: {
+        Args: {
+          _full_name?: string
+          _role: Database["public"]["Enums"]["app_role"]
+        }
+        Returns: Database["public"]["Enums"]["app_role"]
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "teacher" | "student"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -361,6 +418,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["teacher", "student"],
+    },
   },
 } as const
