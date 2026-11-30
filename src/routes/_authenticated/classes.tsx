@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Upload, Trash2, UserPlus, Users, FileSpreadsheet } from "lucide-react";
+import { Plus, Upload, Trash2, UserPlus, Users, FileSpreadsheet, Copy, Link2, FileBarChart } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { parseClassroomCsv } from "@/lib/quiz-types";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -64,11 +65,17 @@ function ClassesPage() {
     mutationFn: async () => {
       const trimmed = className.trim();
       if (!trimmed) throw new Error("Δώσε όνομα τάξης.");
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let joinCode = "";
+      for (let i = 0; i < 6; i++) {
+        joinCode += chars[Math.floor(Math.random() * chars.length)] ?? "A";
+      }
       const { error } = await supabase.from("classes").insert({
         teacher_id: user.id,
         name: trimmed,
         section: classSection.trim() || null,
         subject: classSubject.trim() || null,
+        join_code: joinCode,
       });
       if (error) throw error;
     },
@@ -99,11 +106,13 @@ function ClassesPage() {
       if (!addStudentClassId || !studentName.trim()) {
         throw new Error("Συμπλήρωσε το ονοματεπώνυμο του μαθητή.");
       }
+      const cleanEmail = studentEmail.trim().toLowerCase() || null;
       const { error } = await supabase.from("class_students").insert({
         class_id: addStudentClassId,
         teacher_id: user.id,
         student_name: studentName.trim(),
-        student_email: studentEmail.trim() || null,
+        student_email: cleanEmail,
+        status: cleanEmail ? "invited" : "active",
       });
       if (error) throw error;
     },
@@ -219,14 +228,57 @@ function ClassesPage() {
                   </Button>
                 </div>
 
+                {cls.join_code ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-secondary/40 px-3 py-2">
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="text-muted-foreground">Κωδικός Τάξης:</span>
+                      <code className="font-mono font-bold tracking-widest text-foreground">
+                        {cls.join_code}
+                      </code>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 px-2 text-xs"
+                        onClick={() => {
+                          navigator.clipboard.writeText(cls.join_code ?? "");
+                          toast.success("Ο κωδικός τάξης αντιγράφηκε!");
+                        }}
+                      >
+                        <Copy className="mr-1 h-3 w-3" />
+                        Κωδικός
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 px-2 text-xs"
+                        onClick={() => {
+                          navigator.clipboard.writeText(`${window.location.origin}/join/${cls.join_code}`);
+                          toast.success("Ο σύνδεσμος πρόσκλησης αντιγράφηκε!");
+                        }}
+                      >
+                        <Link2 className="mr-1 h-3 w-3" />
+                        Πρόσκληση
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+
                 <div className="flex flex-wrap gap-2">
                   <Button variant="outline" size="sm" onClick={() => setAddStudentClassId(cls.id)}>
                     <UserPlus className="mr-1.5 h-3.5 w-3.5" />
-                    Προσθήκη Μαθητή
+                    Πρόσκληση / Προσθήκη
                   </Button>
                   <Button variant="outline" size="sm" onClick={() => setImportClassId(cls.id)}>
                     <FileSpreadsheet className="mr-1.5 h-3.5 w-3.5" />
-                    Εισαγωγή από Google Classroom (CSV)
+                    Εισαγωγή CSV
+                  </Button>
+                  <Button variant="secondary" size="sm" asChild>
+                    <Link to="/classes/$classId/report" params={{ classId: cls.id }}>
+                      <FileBarChart className="mr-1.5 h-3.5 w-3.5" />
+                      Report Τάξης
+                    </Link>
                   </Button>
                 </div>
 
@@ -235,7 +287,14 @@ function ClassesPage() {
                     {students.map((st) => (
                       <li key={st.id} className="flex items-center justify-between px-3 py-2 text-sm">
                         <div className="min-w-0">
-                          <p className="font-medium truncate">{st.student_name}</p>
+                          <div className="flex items-center gap-1.5">
+                            <p className="font-medium truncate">{st.student_name}</p>
+                            {st.status === "invited" ? (
+                              <Badge variant="secondary" className="text-[10px]">
+                                Πρόσκληση
+                              </Badge>
+                            ) : null}
+                          </div>
                           {st.student_email ? (
                             <p className="text-xs text-muted-foreground truncate">{st.student_email}</p>
                           ) : null}

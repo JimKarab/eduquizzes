@@ -6,6 +6,7 @@ const submitQuizInput = z.object({
   quizId: z.string().uuid(),
   studentName: z.string().trim().min(1, "Συμπλήρωσε το ονοματεπώνυμό σου.").max(120),
   studentEmail: z.string().trim().max(255).optional().default(""),
+  studentUserId: z.string().uuid().optional().nullable(),
   answers: z.record(z.string(), z.unknown()),
 });
 
@@ -87,6 +88,7 @@ export const submitQuizAttemptFn = createServerFn({ method: "POST" })
       quiz_id: quiz.id,
       student_name: data.studentName.trim(),
       student_email: normalizedEmail || null,
+      student_user_id: data.studentUserId ?? null,
       answers: data.answers as unknown as never,
       score: graded.score,
       max_score: graded.maxScore,

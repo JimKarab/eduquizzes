@@ -14,8 +14,12 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedClassesRouteImport } from './routes/_authenticated/classes'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedStudentRouteImport } from './routes/_authenticated/student'
+import { Route as JoinJoinCodeRouteImport } from './routes/join.$joinCode'
 import { Route as QShareCodeRouteImport } from './routes/q.$shareCode'
 import { Route as AuthenticatedQuizzesNewRouteImport } from './routes/_authenticated/quizzes.new'
+import { Route as AuthenticatedStudentReportRouteImport } from './routes/_authenticated/student.report'
+import { Route as AuthenticatedClassesClassIdReportRouteImport } from './routes/_authenticated/classes.$classId.report'
 import { Route as AuthenticatedQuizzesQuizIdEditRouteImport } from './routes/_authenticated/quizzes.$quizId.edit'
 import { Route as AuthenticatedQuizzesQuizIdResultsRouteImport } from './routes/_authenticated/quizzes.$quizId.results'
 
@@ -43,6 +47,16 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedStudentRoute = AuthenticatedStudentRouteImport.update({
+  id: '/student',
+  path: '/student',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const JoinJoinCodeRoute = JoinJoinCodeRouteImport.update({
+  id: '/join/$joinCode',
+  path: '/join/$joinCode',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const QShareCodeRoute = QShareCodeRouteImport.update({
   id: '/q/$shareCode',
   path: '/q/$shareCode',
@@ -53,6 +67,18 @@ const AuthenticatedQuizzesNewRoute = AuthenticatedQuizzesNewRouteImport.update({
   path: '/quizzes/new',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedStudentReportRoute =
+  AuthenticatedStudentReportRouteImport.update({
+    id: '/report',
+    path: '/report',
+    getParentRoute: () => AuthenticatedStudentRoute,
+  } as any)
+const AuthenticatedClassesClassIdReportRoute =
+  AuthenticatedClassesClassIdReportRouteImport.update({
+    id: '/$classId/report',
+    path: '/$classId/report',
+    getParentRoute: () => AuthenticatedClassesRoute,
+  } as any)
 const AuthenticatedQuizzesQuizIdEditRoute =
   AuthenticatedQuizzesQuizIdEditRouteImport.update({
     id: '/quizzes/$quizId/edit',
@@ -69,20 +95,28 @@ const AuthenticatedQuizzesQuizIdResultsRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/classes': typeof AuthenticatedClassesRoute
+  '/classes': typeof AuthenticatedClassesRouteWithChildren
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/student': typeof AuthenticatedStudentRouteWithChildren
+  '/join/$joinCode': typeof JoinJoinCodeRoute
   '/q/$shareCode': typeof QShareCodeRoute
   '/quizzes/new': typeof AuthenticatedQuizzesNewRoute
+  '/student/report': typeof AuthenticatedStudentReportRoute
+  '/classes/$classId/report': typeof AuthenticatedClassesClassIdReportRoute
   '/quizzes/$quizId/edit': typeof AuthenticatedQuizzesQuizIdEditRoute
   '/quizzes/$quizId/results': typeof AuthenticatedQuizzesQuizIdResultsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/classes': typeof AuthenticatedClassesRoute
+  '/classes': typeof AuthenticatedClassesRouteWithChildren
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/student': typeof AuthenticatedStudentRouteWithChildren
+  '/join/$joinCode': typeof JoinJoinCodeRoute
   '/q/$shareCode': typeof QShareCodeRoute
   '/quizzes/new': typeof AuthenticatedQuizzesNewRoute
+  '/student/report': typeof AuthenticatedStudentReportRoute
+  '/classes/$classId/report': typeof AuthenticatedClassesClassIdReportRoute
   '/quizzes/$quizId/edit': typeof AuthenticatedQuizzesQuizIdEditRoute
   '/quizzes/$quizId/results': typeof AuthenticatedQuizzesQuizIdResultsRoute
 }
@@ -91,10 +125,14 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/reset-password': typeof ResetPasswordRoute
-  '/_authenticated/classes': typeof AuthenticatedClassesRoute
+  '/_authenticated/classes': typeof AuthenticatedClassesRouteWithChildren
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/student': typeof AuthenticatedStudentRouteWithChildren
+  '/join/$joinCode': typeof JoinJoinCodeRoute
   '/q/$shareCode': typeof QShareCodeRoute
   '/_authenticated/quizzes/new': typeof AuthenticatedQuizzesNewRoute
+  '/_authenticated/student/report': typeof AuthenticatedStudentReportRoute
+  '/_authenticated/classes/$classId/report': typeof AuthenticatedClassesClassIdReportRoute
   '/_authenticated/quizzes/$quizId/edit': typeof AuthenticatedQuizzesQuizIdEditRoute
   '/_authenticated/quizzes/$quizId/results': typeof AuthenticatedQuizzesQuizIdResultsRoute
 }
@@ -105,8 +143,12 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/classes'
     | '/dashboard'
+    | '/student'
+    | '/join/$joinCode'
     | '/q/$shareCode'
     | '/quizzes/new'
+    | '/student/report'
+    | '/classes/$classId/report'
     | '/quizzes/$quizId/edit'
     | '/quizzes/$quizId/results'
   fileRoutesByTo: FileRoutesByTo
@@ -115,8 +157,12 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/classes'
     | '/dashboard'
+    | '/student'
+    | '/join/$joinCode'
     | '/q/$shareCode'
     | '/quizzes/new'
+    | '/student/report'
+    | '/classes/$classId/report'
     | '/quizzes/$quizId/edit'
     | '/quizzes/$quizId/results'
   id:
@@ -126,8 +172,12 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/_authenticated/classes'
     | '/_authenticated/dashboard'
+    | '/_authenticated/student'
+    | '/join/$joinCode'
     | '/q/$shareCode'
     | '/_authenticated/quizzes/new'
+    | '/_authenticated/student/report'
+    | '/_authenticated/classes/$classId/report'
     | '/_authenticated/quizzes/$quizId/edit'
     | '/_authenticated/quizzes/$quizId/results'
   fileRoutesById: FileRoutesById
@@ -136,6 +186,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   ResetPasswordRoute: typeof ResetPasswordRoute
+  JoinJoinCodeRoute: typeof JoinJoinCodeRoute
   QShareCodeRoute: typeof QShareCodeRoute
 }
 
@@ -176,6 +227,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/student': {
+      id: '/_authenticated/student'
+      path: '/student'
+      fullPath: '/student'
+      preLoaderRoute: typeof AuthenticatedStudentRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/join/$joinCode': {
+      id: '/join/$joinCode'
+      path: '/join/$joinCode'
+      fullPath: '/join/$joinCode'
+      preLoaderRoute: typeof JoinJoinCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/q/$shareCode': {
       id: '/q/$shareCode'
       path: '/q/$shareCode'
@@ -189,6 +254,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/quizzes/new'
       preLoaderRoute: typeof AuthenticatedQuizzesNewRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/student/report': {
+      id: '/_authenticated/student/report'
+      path: '/report'
+      fullPath: '/student/report'
+      preLoaderRoute: typeof AuthenticatedStudentReportRouteImport
+      parentRoute: typeof AuthenticatedStudentRoute
+    }
+    '/_authenticated/classes/$classId/report': {
+      id: '/_authenticated/classes/$classId/report'
+      path: '/$classId/report'
+      fullPath: '/classes/$classId/report'
+      preLoaderRoute: typeof AuthenticatedClassesClassIdReportRouteImport
+      parentRoute: typeof AuthenticatedClassesRoute
     }
     '/_authenticated/quizzes/$quizId/edit': {
       id: '/_authenticated/quizzes/$quizId/edit'
@@ -207,17 +286,42 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedClassesRouteChildren {
+  AuthenticatedClassesClassIdReportRoute: typeof AuthenticatedClassesClassIdReportRoute
+}
+
+const AuthenticatedClassesRouteChildren: AuthenticatedClassesRouteChildren = {
+  AuthenticatedClassesClassIdReportRoute:
+    AuthenticatedClassesClassIdReportRoute,
+}
+
+const AuthenticatedClassesRouteWithChildren =
+  AuthenticatedClassesRoute._addFileChildren(AuthenticatedClassesRouteChildren)
+
+interface AuthenticatedStudentRouteChildren {
+  AuthenticatedStudentReportRoute: typeof AuthenticatedStudentReportRoute
+}
+
+const AuthenticatedStudentRouteChildren: AuthenticatedStudentRouteChildren = {
+  AuthenticatedStudentReportRoute: AuthenticatedStudentReportRoute,
+}
+
+const AuthenticatedStudentRouteWithChildren =
+  AuthenticatedStudentRoute._addFileChildren(AuthenticatedStudentRouteChildren)
+
 interface AuthenticatedRouteRouteChildren {
-  AuthenticatedClassesRoute: typeof AuthenticatedClassesRoute
+  AuthenticatedClassesRoute: typeof AuthenticatedClassesRouteWithChildren
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedStudentRoute: typeof AuthenticatedStudentRouteWithChildren
   AuthenticatedQuizzesNewRoute: typeof AuthenticatedQuizzesNewRoute
   AuthenticatedQuizzesQuizIdEditRoute: typeof AuthenticatedQuizzesQuizIdEditRoute
   AuthenticatedQuizzesQuizIdResultsRoute: typeof AuthenticatedQuizzesQuizIdResultsRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
-  AuthenticatedClassesRoute: AuthenticatedClassesRoute,
+  AuthenticatedClassesRoute: AuthenticatedClassesRouteWithChildren,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedStudentRoute: AuthenticatedStudentRouteWithChildren,
   AuthenticatedQuizzesNewRoute: AuthenticatedQuizzesNewRoute,
   AuthenticatedQuizzesQuizIdEditRoute: AuthenticatedQuizzesQuizIdEditRoute,
   AuthenticatedQuizzesQuizIdResultsRoute:
@@ -231,6 +335,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   ResetPasswordRoute: ResetPasswordRoute,
+  JoinJoinCodeRoute: JoinJoinCodeRoute,
   QShareCodeRoute: QShareCodeRoute,
 }
 export const routeTree = rootRouteImport

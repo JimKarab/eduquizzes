@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Download, Trash2, Copy, Users, TrendingUp, Award, RotateCcw } from "lucide-react";
+import { ArrowLeft, Download, Trash2, Copy, Users, TrendingUp, Award, RotateCcw, Printer } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { exportSubmissionsToClassroomCsv } from "@/lib/quiz-types";
 import { Button } from "@/components/ui/button";
@@ -123,10 +123,14 @@ function QuizResultsPage() {
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{quiz.title}</h1>
           <p className="text-sm text-muted-foreground">Αποτελέσματα και βαθμολογίες ανά μαθητή</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 print:hidden">
           <Button variant="outline" size="sm" onClick={copyLink}>
             <Copy className="mr-1.5 h-4 w-4" />
             Αντιγραφή Link
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => window.print()}>
+            <Printer className="mr-1.5 h-4 w-4" />
+            Εκτύπωση / PDF Report
           </Button>
           <Button size="sm" disabled={submissions.length === 0} onClick={handleExportCsv}>
             <Download className="mr-1.5 h-4 w-4" />

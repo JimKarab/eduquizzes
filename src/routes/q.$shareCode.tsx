@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { GraduationCap, CheckCircle2, XCircle, Send } from "lucide-react";
+import { CheckCircle2, XCircle, Send } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { BrandLogo } from "@/components/BrandLogo";
 import {
   QUESTION_TYPE_LABELS,
   type MatchingPair,
@@ -43,7 +44,21 @@ function StudentQuizPage() {
   const { shareCode } = Route.useParams();
   const [studentName, setStudentName] = useState("");
   const [studentEmail, setStudentEmail] = useState("");
+  const [studentUserId, setStudentUserId] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data: authData }) => {
+      const u = authData.user;
+      if (!u) return;
+      setStudentUserId(u.id);
+      if (u.email) setStudentEmail((prev) => prev || u.email || "");
+      const metaName =
+        (u.user_metadata?.["full_name"] as string | undefined) ||
+        (u.user_metadata?.["name"] as string | undefined);
+      if (metaName) setStudentName((prev) => prev || metaName);
+    });
+  }, []);
   const [submittedResult, setSubmittedResult] = useState<{
     score: number;
     maxScore: number;
@@ -104,6 +119,7 @@ function StudentQuizPage() {
           quizId: data.quiz.id,
           studentName: studentName.trim(),
           studentEmail: studentEmail.trim(),
+          studentUserId,
           answers,
         },
       });
@@ -142,10 +158,7 @@ function StudentQuizPage() {
     <div className="min-h-screen bg-background text-foreground pb-16">
       <header className="border-b border-border bg-card">
         <div className="mx-auto flex h-14 max-w-3xl items-center gap-2.5 px-4">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <GraduationCap className="h-4 w-4" />
-          </div>
-          <span className="font-display font-bold">EduQuiz</span>
+          <BrandLogo compact />
         </div>
       </header>
 
