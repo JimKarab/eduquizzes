@@ -30,14 +30,15 @@ export const Route = createFileRoute("/_authenticated/quizzes/$quizId/results")(
 });
 
 function QuizResultsPage() {
+  const { user } = Route.useRouteContext();
   const { quizId } = Route.useParams();
   const queryClient = useQueryClient();
 
   const { data, isLoading } = useQuery({
-    queryKey: ["quiz-results", quizId],
+    queryKey: ["quiz-results", quizId, user.id],
     queryFn: async () => {
       const [quizRes, subsRes] = await Promise.all([
-        supabase.from("quizzes").select("*").eq("id", quizId).single(),
+        supabase.from("quizzes").select("*").eq("id", quizId).eq("teacher_id", user.id).single(),
         supabase
           .from("quiz_submissions")
           .select("*")

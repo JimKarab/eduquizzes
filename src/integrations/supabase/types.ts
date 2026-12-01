@@ -321,6 +321,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_class_invitation: {
+        Args: { _membership_id: string }
+        Returns: undefined
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

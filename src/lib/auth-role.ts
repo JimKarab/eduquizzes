@@ -48,6 +48,11 @@ export async function ensureUserRole(fallbackRole?: UserRole, fullName?: string)
     .maybeSingle();
 
   if (existing?.role === "teacher" || existing?.role === "student") {
+    const { error } = await supabase.rpc("set_initial_role", {
+      _role: existing.role,
+      ...(fullName ? { _full_name: fullName } : {}),
+    });
+    if (error) throw error;
     consumePendingRole();
     return existing.role;
   }
@@ -63,5 +68,5 @@ export async function ensureUserRole(fallbackRole?: UserRole, fullName?: string)
   if (!error && (data === "teacher" || data === "student")) {
     return data;
   }
-  return chosen;
+  throw error ?? new Error("Αδυναμία ανάκτησης λογαριασμού.");
 }

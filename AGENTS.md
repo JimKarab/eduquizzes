@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Account isolation
+- Private queries must filter by the signed-in owner and include the user ID in their cache keys; published quiz access is intentionally public and must not populate a teacher workspace.
+- Teacher and student cards are stored as one row per account in their respective tables, with roles stored separately; never create one table per user.
+- Submission ownership must come from a server-validated bearer token, never from a submitted user ID or an unverified email; guests have null ownership.

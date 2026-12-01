@@ -13,6 +13,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { teacherQuizzes, teacherClasses, teacherSubmissions } from "@/lib/account-data";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
@@ -33,18 +34,16 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 });
 
 function DashboardPage() {
+  const { user } = Route.useRouteContext();
   const queryClient = useQueryClient();
 
   const { data, isLoading } = useQuery({
-    queryKey: ["teacher-dashboard"],
+    queryKey: ["teacher-dashboard", user.id],
     queryFn: async () => {
       const [quizzesRes, classesRes, submissionsRes] = await Promise.all([
-        supabase
-          .from("quizzes")
-          .select("*, classes(name)")
-          .order("created_at", { ascending: false }),
-        supabase.from("classes").select("id"),
-        supabase.from("quiz_submissions").select("id, quiz_id, percentage"),
+        teacherQuizzes(user.id),
+        teacherClasses(user.id),
+        teacherSubmissions(user.id),
       ]);
 
       if (quizzesRes.error) throw quizzesRes.error;
@@ -61,7 +60,7 @@ function DashboardPage() {
 
   const togglePublish = useMutation({
     mutationFn: async ({ id, is_published }: { id: string; is_published: boolean }) => {
-      const { error } = await supabase.from("quizzes").update({ is_published }).eq("id", id);
+      const { error } = await supabase.from("quizzes").update({ is_published }).eq("id", id).eq("teacher_id", user.id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -73,7 +72,7 @@ function DashboardPage() {
 
   const deleteQuiz = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("quizzes").delete().eq("id", id);
+      const { error } = await supabase.from("quizzes").delete().eq("id", id).eq("teacher_id", user.id);
       if (error) throw error;
     },
     onSuccess: () => {

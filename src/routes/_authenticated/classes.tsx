@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Upload, Trash2, UserPlus, Users, FileSpreadsheet, Copy, Link2, FileBarChart } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { teacherClasses } from "@/lib/account-data";
 import { parseClassroomCsv } from "@/lib/quiz-types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -50,12 +51,9 @@ function ClassesPage() {
   const [studentEmail, setStudentEmail] = useState("");
 
   const { data: classes = [], isLoading } = useQuery({
-    queryKey: ["teacher-classes"],
+    queryKey: ["teacher-classes", user.id],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("classes")
-        .select("*, class_students(*)")
-        .order("created_at", { ascending: false });
+      const { data, error } = await teacherClasses(user.id);
       if (error) throw error;
       return data ?? [];
     },

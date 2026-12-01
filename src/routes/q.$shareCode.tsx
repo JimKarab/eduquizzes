@@ -44,14 +44,12 @@ function StudentQuizPage() {
   const { shareCode } = Route.useParams();
   const [studentName, setStudentName] = useState("");
   const [studentEmail, setStudentEmail] = useState("");
-  const [studentUserId, setStudentUserId] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: authData }) => {
       const u = authData.user;
       if (!u) return;
-      setStudentUserId(u.id);
       if (u.email) setStudentEmail((prev) => prev || u.email || "");
       const metaName =
         (u.user_metadata?.["full_name"] as string | undefined) ||
@@ -119,7 +117,6 @@ function StudentQuizPage() {
           quizId: data.quiz.id,
           studentName: studentName.trim(),
           studentEmail: studentEmail.trim(),
-          studentUserId,
           answers,
         },
       });

@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Award, BarChart3, CheckCircle2, Download, Printer } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { studentSubmissions } from "@/lib/account-data";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -34,10 +35,7 @@ function StudentReportPage() {
   const { data, isLoading } = useQuery({
     queryKey: ["student-personal-report", user.id],
     queryFn: async () => {
-      const { data: subs, error: subsErr } = await supabase
-        .from("quiz_submissions")
-        .select("*, quizzes(id, title, share_code, class_id, classes(id, name))")
-        .order("submitted_at", { ascending: false });
+      const { data: subs, error: subsErr } = await studentSubmissions(user.id);
 
       if (subsErr) throw subsErr;
       return subs ?? [];

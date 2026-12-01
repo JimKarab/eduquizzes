@@ -29,11 +29,11 @@ function EditQuizPage() {
   const { user } = Route.useRouteContext();
 
   const { data, isLoading } = useQuery({
-    queryKey: ["quiz-edit", quizId],
+    queryKey: ["quiz-edit", quizId, user.id],
     queryFn: async () => {
       const [quizRes, qRes] = await Promise.all([
-        supabase.from("quizzes").select("*").eq("id", quizId).single(),
-        supabase.from("quiz_questions").select("*").eq("quiz_id", quizId).order("position"),
+        supabase.from("quizzes").select("*").eq("id", quizId).eq("teacher_id", user.id).single(),
+        supabase.from("quiz_questions").select("*").eq("quiz_id", quizId).eq("teacher_id", user.id).order("position"),
       ]);
       if (quizRes.error) throw quizRes.error;
       if (qRes.error) throw qRes.error;

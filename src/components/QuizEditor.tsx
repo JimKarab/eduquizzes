@@ -163,9 +163,9 @@ export function QuizEditor({
   const [aiLoading, setAiLoading] = useState(false);
 
   const { data: classes = [] } = useQuery({
-    queryKey: ["teacher-classes-select"],
+    queryKey: ["teacher-classes-select", teacherId],
     queryFn: async () => {
-      const { data, error } = await supabase.from("classes").select("id, name").order("name");
+      const { data, error } = await supabase.from("classes").select("id, name").eq("teacher_id", teacherId).order("name");
       if (error) throw error;
       return data ?? [];
     },
@@ -331,13 +331,13 @@ export function QuizEditor({
             require_student_email: requireStudentEmail,
             updated_at: new Date().toISOString(),
           })
-          .eq("id", targetQuizId);
+          .eq("id", targetQuizId).eq("teacher_id", teacherId);
         if (error) throw error;
 
         const { error: delErr } = await supabase
           .from("quiz_questions")
           .delete()
-          .eq("quiz_id", targetQuizId);
+          .eq("quiz_id", targetQuizId).eq("teacher_id", teacherId);
         if (delErr) throw delErr;
       } else {
         const { data, error } = await supabase
@@ -357,6 +357,8 @@ export function QuizEditor({
         targetQuizId = data.id;
       }
 
+      if (!targetQuizId) throw new Error("Αποτυχία δημιουργίας quiz.");
+      const savedQuizId = targetQuizId;
       const rows = validQuestions.map((q, idx) => {
         let correctAnswer = q.correct_answer;
         if (q.question_type === "matching") {
@@ -378,7 +380,7 @@ export function QuizEditor({
           correctAnswer = map;
         }
         return {
-          quiz_id: targetQuizId!,
+          quiz_id: savedQuizId,
           teacher_id: teacherId,
           question_type: q.question_type,
           prompt: q.prompt.trim(),

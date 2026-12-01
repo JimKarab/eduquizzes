@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, KeyRound, CheckCircle2, ArrowRight, MailCheck, FileBarChart } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { studentSubmissions } from "@/lib/account-data";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -33,10 +34,7 @@ function StudentPortalPage() {
       const [membershipsRes, classesRes, subsRes] = await Promise.all([
         supabase.from("class_students").select("*"),
         supabase.from("classes").select("*").order("created_at", { ascending: false }),
-        supabase
-          .from("quiz_submissions")
-          .select("id, quiz_id, score, max_score, percentage, submitted_at")
-          .order("submitted_at", { ascending: false }),
+        studentSubmissions(user.id),
       ]);
 
       if (membershipsRes.error) throw membershipsRes.error;
@@ -92,10 +90,7 @@ function StudentPortalPage() {
 
   const acceptInvitation = useMutation({
     mutationFn: async (membershipId: string) => {
-      const { error } = await supabase
-        .from("class_students")
-        .update({ student_user_id: user.id, status: "active" })
-        .eq("id", membershipId);
+      const { error } = await supabase.rpc("accept_class_invitation", { _membership_id: membershipId });
       if (error) throw error;
     },
     onSuccess: () => {

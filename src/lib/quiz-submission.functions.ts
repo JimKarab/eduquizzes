@@ -1,12 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { gradeSubmission } from "@/lib/quiz-types";
+import { resolveSubmissionIdentity } from "@/lib/submission-identity";
 
 const submitQuizInput = z.object({
   quizId: z.string().uuid(),
   studentName: z.string().trim().min(1, "Συμπλήρωσε το ονοματεπώνυμό σου.").max(120),
   studentEmail: z.string().trim().max(255).optional().default(""),
-  studentUserId: z.string().uuid().optional().nullable(),
   answers: z.record(z.string(), z.unknown()),
 });
 
@@ -16,6 +17,14 @@ export const submitQuizAttemptFn = createServerFn({ method: "POST" })
   .inputValidator(submitQuizInput)
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const identity = await resolveSubmissionIdentity(
+      getRequest().headers.get("Authorization"),
+      data.studentEmail,
+      async (token) => {
+        const { data: authData, error } = await supabaseAdmin.auth.getUser(token);
+        return error ? null : authData.user;
+      },
+    );
 
     const { data: quiz, error: quizErr } = await supabaseAdmin
       .from("quizzes")
@@ -28,7 +37,7 @@ export const submitQuizAttemptFn = createServerFn({ method: "POST" })
       throw new Error("Το quiz δεν είναι διαθέσιμο.");
     }
 
-    const normalizedEmail = data.studentEmail.trim().toLowerCase();
+    const normalizedEmail = identity.email;
     if (quiz.require_student_email) {
       if (!normalizedEmail) {
         throw new Error("Το email είναι υποχρεωτικό για αυτό το quiz.");
@@ -88,7 +97,7 @@ export const submitQuizAttemptFn = createServerFn({ method: "POST" })
       quiz_id: quiz.id,
       student_name: data.studentName.trim(),
       student_email: normalizedEmail || null,
-      student_user_id: data.studentUserId ?? null,
+      student_user_id: identity.userId,
       answers: data.answers as unknown as never,
       score: graded.score,
       max_score: graded.maxScore,

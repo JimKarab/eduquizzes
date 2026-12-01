@@ -12,7 +12,7 @@ export function BrandLogo({ compact = false }: BrandLogoProps) {
       </div>
       <div className="flex flex-wrap items-baseline gap-x-1.5 min-w-0 leading-tight">
         <span className={`font-display font-bold tracking-tight ${compact ? "text-lg" : "text-xl"}`}>
-          EduQuiz
+          EduQuizzes
         </span>
         <span className="text-xs font-medium text-muted-foreground truncate">
           by Καραμπατάκη Δημήτρη

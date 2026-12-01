@@ -109,7 +109,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
     ],
   }),
   shellComponent: RootShell,
@@ -137,10 +137,17 @@ function RootComponent() {
   const router = useRouter();
 
   useEffect(() => {
+    let previousIdentity: string | null = null;
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((event) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      const nextIdentity = session?.user.id ?? null;
+      if (event === "SIGNED_OUT" || previousIdentity !== nextIdentity) {
+        void queryClient.cancelQueries();
+        queryClient.clear();
+      }
+      previousIdentity = nextIdentity;
       router.invalidate();
       if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
     });

@@ -29,15 +29,16 @@ export const Route = createFileRoute("/_authenticated/classes/$classId/report")(
 });
 
 function ClassReportPage() {
+  const { user } = Route.useRouteContext();
   const { classId } = Route.useParams();
 
   const { data, isLoading } = useQuery({
-    queryKey: ["class-report", classId],
+    queryKey: ["class-report", classId, user.id],
     queryFn: async () => {
       const [classRes, studentsRes, quizzesRes] = await Promise.all([
-        supabase.from("classes").select("*").eq("id", classId).single(),
-        supabase.from("class_students").select("*").eq("class_id", classId).order("student_name"),
-        supabase.from("quizzes").select("*").eq("class_id", classId).order("created_at", { ascending: true }),
+        supabase.from("classes").select("*").eq("id", classId).eq("teacher_id", user.id).single(),
+        supabase.from("class_students").select("*").eq("class_id", classId).eq("teacher_id", user.id).order("student_name"),
+        supabase.from("quizzes").select("*").eq("class_id", classId).eq("teacher_id", user.id).order("created_at", { ascending: true }),
       ]);
       if (classRes.error) throw classRes.error;
       if (studentsRes.error) throw studentsRes.error;
