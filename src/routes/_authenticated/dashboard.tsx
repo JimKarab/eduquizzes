@@ -22,10 +22,10 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
     meta: [
-      { title: "Dashboard Καθηγητή — EduQuiz" },
-      { name: "description", content: "Διαχείριση quiz, τάξεων και αποτελεσμάτων μαθητών στο EduQuiz." },
-      { property: "og:title", content: "Dashboard Καθηγητή — EduQuiz" },
-      { property: "og:description", content: "Διαχείριση quiz, τάξεων και αποτελεσμάτων μαθητών στο EduQuiz." },
+      { title: "Dashboard Καθηγητή — EduQuizzes" },
+      { name: "description", content: "Διαχείριση quiz, τάξεων και αποτελεσμάτων μαθητών στο EduQuizzes." },
+      { property: "og:title", content: "Dashboard Καθηγητή — EduQuizzes" },
+      { property: "og:description", content: "Διαχείριση quiz, τάξεων και αποτελεσμάτων μαθητών στο EduQuizzes." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

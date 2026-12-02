@@ -18,10 +18,10 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/_authenticated/quizzes/$quizId/results")({
   head: () => ({
     meta: [
-      { title: "Αποτελέσματα Quiz — EduQuiz" },
-      { name: "description", content: "Αναλυτικά αποτελέσματα μαθητών ανά quiz στο EduQuiz." },
-      { property: "og:title", content: "Αποτελέσματα Quiz — EduQuiz" },
-      { property: "og:description", content: "Αναλυτικά αποτελέσματα μαθητών ανά quiz στο EduQuiz." },
+      { title: "Αποτελέσματα Quiz — EduQuizzes" },
+      { name: "description", content: "Αναλυτικά αποτελέσματα μαθητών ανά quiz στο EduQuizzes." },
+      { property: "og:title", content: "Αποτελέσματα Quiz — EduQuizzes" },
+      { property: "og:description", content: "Αναλυτικά αποτελέσματα μαθητών ανά quiz στο EduQuizzes." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

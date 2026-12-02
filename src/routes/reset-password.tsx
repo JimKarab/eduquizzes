@@ -10,10 +10,10 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
-      { title: "Επαναφορά Κωδικού — EduQuiz" },
-      { name: "description", content: "Ορισμός νέου κωδικού πρόσβασης στο EduQuiz." },
-      { property: "og:title", content: "Επαναφορά Κωδικού — EduQuiz" },
-      { property: "og:description", content: "Ορισμός νέου κωδικού πρόσβασης στο EduQuiz." },
+      { title: "Επαναφορά Κωδικού — EduQuizzes" },
+      { name: "description", content: "Ορισμός νέου κωδικού πρόσβασης στο EduQuizzes." },
+      { property: "og:title", content: "Επαναφορά Κωδικού — EduQuizzes" },
+      { property: "og:description", content: "Ορισμός νέου κωδικού πρόσβασης στο EduQuizzes." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

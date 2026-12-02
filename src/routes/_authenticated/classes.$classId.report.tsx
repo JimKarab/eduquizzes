@@ -17,10 +17,10 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/_authenticated/classes/$classId/report")({
   head: () => ({
     meta: [
-      { title: "Report Τάξης — EduQuiz" },
-      { name: "description", content: "Συγκεντρωτική αναφορά επιδόσεων ανά τάξη και quiz στο EduQuiz." },
-      { property: "og:title", content: "Report Τάξης — EduQuiz" },
-      { property: "og:description", content: "Συγκεντρωτική αναφορά επιδόσεων ανά τάξη και quiz στο EduQuiz." },
+      { title: "Report Τάξης — EduQuizzes" },
+      { name: "description", content: "Συγκεντρωτική αναφορά επιδόσεων ανά τάξη και quiz στο EduQuizzes." },
+      { property: "og:title", content: "Report Τάξης — EduQuizzes" },
+      { property: "og:description", content: "Συγκεντρωτική αναφορά επιδόσεων ανά τάξη και quiz στο EduQuizzes." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

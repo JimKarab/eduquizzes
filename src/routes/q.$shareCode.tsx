@@ -29,10 +29,10 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/q/$shareCode")({
   head: () => ({
     meta: [
-      { title: "Απάντηση Quiz — EduQuiz" },
-      { name: "description", content: "Συμπλήρωσε το quiz σου στο EduQuiz." },
-      { property: "og:title", content: "Απάντηση Quiz — EduQuiz" },
-      { property: "og:description", content: "Συμπλήρωσε το quiz σου στο EduQuiz." },
+      { title: "Απάντηση Quiz — EduQuizzes" },
+      { name: "description", content: "Συμπλήρωσε το quiz σου στο EduQuizzes." },
+      { property: "og:title", content: "Απάντηση Quiz — EduQuizzes" },
+      { property: "og:description", content: "Συμπλήρωσε το quiz σου στο EduQuizzes." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

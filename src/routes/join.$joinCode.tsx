@@ -11,10 +11,10 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/join/$joinCode")({
   head: () => ({
     meta: [
-      { title: "Εγγραφή σε Τάξη — EduQuiz" },
-      { name: "description", content: "Εγγραφή μαθητή σε τάξη στο EduQuiz με πρόσκληση ή κωδικό." },
-      { property: "og:title", content: "Εγγραφή σε Τάξη — EduQuiz" },
-      { property: "og:description", content: "Εγγραφή μαθητή σε τάξη στο EduQuiz με πρόσκληση ή κωδικό." },
+      { title: "Εγγραφή σε Τάξη — EduQuizzes" },
+      { name: "description", content: "Εγγραφή μαθητή σε τάξη στο EduQuizzes με πρόσκληση ή κωδικό." },
+      { property: "og:title", content: "Εγγραφή σε Τάξη — EduQuizzes" },
+      { property: "og:description", content: "Εγγραφή μαθητή σε τάξη στο EduQuizzes με πρόσκληση ή κωδικό." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

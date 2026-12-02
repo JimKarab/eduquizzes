@@ -23,9 +23,9 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/_authenticated/classes")({
   head: () => ({
     meta: [
-      { title: "Τάξεις & Google Classroom — EduQuiz" },
+      { title: "Τάξεις & Google Classroom — EduQuizzes" },
       { name: "description", content: "Διαχείριση τάξεων και εισαγωγή μαθητών από Google Classroom." },
-      { property: "og:title", content: "Τάξεις & Google Classroom — EduQuiz" },
+      { property: "og:title", content: "Τάξεις & Google Classroom — EduQuizzes" },
       { property: "og:description", content: "Διαχείριση τάξεων και εισαγωγή μαθητών από Google Classroom." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

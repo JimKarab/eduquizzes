@@ -83,13 +83,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "EduQuiz — Πλατφόρμα Quiz για Καθηγητές" },
+      { title: "EduQuizzes — Πλατφόρμα Quiz για Καθηγητές" },
       {
         name: "description",
         content:
           "Δημιούργησε quiz με AI, μοιράσου links με μαθητές, σύνδεσε τάξεις από Google Classroom και παρακολούθησε αποτελέσματα.",
       },
-      { property: "og:title", content: "EduQuiz — Πλατφόρμα Quiz για Καθηγητές" },
+      { property: "og:title", content: "EduQuizzes — Πλατφόρμα Quiz για Καθηγητές" },
       {
         property: "og:description",
         content:

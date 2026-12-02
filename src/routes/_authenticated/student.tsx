@@ -12,9 +12,9 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/_authenticated/student")({
   head: () => ({
     meta: [
-      { title: "Οι Τάξεις μου — EduQuiz" },
+      { title: "Οι Τάξεις μου — EduQuizzes" },
       { name: "description", content: "Πύλη μαθητή: εγγραφή σε τάξεις με κωδικό ή πρόσκληση και πρόσβαση σε quiz." },
-      { property: "og:title", content: "Οι Τάξεις μου — EduQuiz" },
+      { property: "og:title", content: "Οι Τάξεις μου — EduQuizzes" },
       { property: "og:description", content: "Πύλη μαθητή: εγγραφή σε τάξεις με κωδικό ή πρόσκληση και πρόσβαση σε quiz." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -217,7 +217,7 @@ function StudentPortalPage() {
                 <div>
                   <h2 className="text-lg font-semibold">{cls.name}</h2>
                   <p className="text-xs text-muted-foreground">
-                    {[cls.section, cls.subject].filter(Boolean).join(" · ") || "Τάξη EduQuiz"}
+                    {[cls.section, cls.subject].filter(Boolean).join(" · ") || "Τάξη EduQuizzes"}
                   </p>
                 </div>
 

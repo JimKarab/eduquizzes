@@ -13,10 +13,10 @@ import type {
 export const Route = createFileRoute("/_authenticated/quizzes/$quizId/edit")({
   head: () => ({
     meta: [
-      { title: "Επεξεργασία Quiz — EduQuiz" },
-      { name: "description", content: "Επεξεργασία ερωτήσεων και ρυθμίσεων quiz στο EduQuiz." },
-      { property: "og:title", content: "Επεξεργασία Quiz — EduQuiz" },
-      { property: "og:description", content: "Επεξεργασία ερωτήσεων και ρυθμίσεων quiz στο EduQuiz." },
+      { title: "Επεξεργασία Quiz — EduQuizzes" },
+      { name: "description", content: "Επεξεργασία ερωτήσεων και ρυθμίσεων quiz στο EduQuizzes." },
+      { property: "og:title", content: "Επεξεργασία Quiz — EduQuizzes" },
+      { property: "og:description", content: "Επεξεργασία ερωτήσεων και ρυθμίσεων quiz στο EduQuizzes." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

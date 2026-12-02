@@ -10,13 +10,13 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "EduQuiz — Πλατφόρμα Quiz για Καθηγητές" },
+      { title: "EduQuizzes — Πλατφόρμα Quiz για Καθηγητές" },
       {
         name: "description",
         content:
           "Φτιάξε quiz με AI, στείλε το link στους μαθητές σου, σύνδεσε τάξεις από Google Classroom και δες αποτελέσματα ανά μαθητή.",
       },
-      { property: "og:title", content: "EduQuiz — Πλατφόρμα Quiz για Καθηγητές" },
+      { property: "og:title", content: "EduQuizzes — Πλατφόρμα Quiz για Καθηγητές" },
       {
         property: "og:description",
         content:

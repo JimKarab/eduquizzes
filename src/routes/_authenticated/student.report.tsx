@@ -18,10 +18,10 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/_authenticated/student/report")({
   head: () => ({
     meta: [
-      { title: "Το Report μου — EduQuiz" },
-      { name: "description", content: "Προσωπική αναφορά επιδόσεων μαθητή σε όλα τα quiz του EduQuiz." },
-      { property: "og:title", content: "Το Report μου — EduQuiz" },
-      { property: "og:description", content: "Προσωπική αναφορά επιδόσεων μαθητή σε όλα τα quiz του EduQuiz." },
+      { title: "Το Report μου — EduQuizzes" },
+      { name: "description", content: "Προσωπική αναφορά επιδόσεων μαθητή σε όλα τα quiz του EduQuizzes." },
+      { property: "og:title", content: "Το Report μου — EduQuizzes" },
+      { property: "og:description", content: "Προσωπική αναφορά επιδόσεων μαθητή σε όλα τα quiz του EduQuizzes." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
