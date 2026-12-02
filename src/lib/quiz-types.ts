@@ -29,6 +29,7 @@ export interface QuizQuestionDraft {
   question_type: QuestionType;
   prompt: string;
   image_url?: string | null;
+  allow_multiple_matches?: boolean;
   options: string[] | MatchingPair[] | ImageMatchingPair[] | ImagePin[];
   correct_answer: string | boolean | Record<string, string>;
   points: number;
@@ -51,6 +52,24 @@ export function generateShareCode(): string {
     out += chars[Math.floor(Math.random() * chars.length)] ?? "a";
   }
   return out;
+}
+
+export function getAvailableMatchingChoices(
+  allChoices: string[],
+  currentAnswers: Record<string, string>,
+  currentKey: string,
+  allowMultiple: boolean,
+): string[] {
+  const uniqueChoices = Array.from(new Set(allChoices.filter(Boolean)));
+  if (allowMultiple) return uniqueChoices;
+
+  const usedByOthers = new Set(
+    Object.entries(currentAnswers)
+      .filter(([key, val]) => key !== currentKey && Boolean(val))
+      .map(([, val]) => val),
+  );
+
+  return uniqueChoices.filter((choice) => !usedByOthers.has(choice));
 }
 
 export function gradeSubmission(

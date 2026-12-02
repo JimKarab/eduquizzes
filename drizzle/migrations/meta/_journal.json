@@ -50,6 +50,13 @@
       "when": 1796110072196,
       "tag": "0006_enforce_account_and_parent_ownership",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796199591233,
+      "tag": "0007_add_allow_multiple_matches_to_quiz_questions",
+      "breakpoints": true
     }
   ]
 }

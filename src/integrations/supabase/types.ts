@@ -25,6 +25,7 @@ export type Database = {
           student_user_id: string | null
           teacher_id: string
         }
+        ComputedFields: never
         Insert: {
           class_id: string
           created_at?: string
@@ -67,6 +68,7 @@ export type Database = {
           teacher_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           google_classroom_id?: string | null
@@ -93,11 +95,12 @@ export type Database = {
       }
       quiz_questions: {
         Row: {
-          correct_answer: Json
+          allow_multiple_matches: boolean
+          correct_answer: NonNullable<Json>
           created_at: string
           id: string
           image_url: string | null
-          options: Json
+          options: NonNullable<Json>
           points: number
           position: number
           prompt: string
@@ -105,12 +108,14 @@ export type Database = {
           quiz_id: string
           teacher_id: string
         }
+        ComputedFields: never
         Insert: {
-          correct_answer: Json
+          allow_multiple_matches?: boolean
+          correct_answer: NonNullable<Json>
           created_at?: string
           id?: string
           image_url?: string | null
-          options?: Json
+          options?: NonNullable<Json>
           points?: number
           position?: number
           prompt: string
@@ -119,11 +124,12 @@ export type Database = {
           teacher_id: string
         }
         Update: {
-          correct_answer?: Json
+          allow_multiple_matches?: boolean
+          correct_answer?: NonNullable<Json>
           created_at?: string
           id?: string
           image_url?: string | null
-          options?: Json
+          options?: NonNullable<Json>
           points?: number
           position?: number
           prompt?: string
@@ -143,7 +149,7 @@ export type Database = {
       }
       quiz_submissions: {
         Row: {
-          answers: Json
+          answers: NonNullable<Json>
           id: string
           max_score: number
           percentage: number
@@ -155,8 +161,9 @@ export type Database = {
           student_user_id: string | null
           submitted_at: string
         }
+        ComputedFields: never
         Insert: {
-          answers?: Json
+          answers?: NonNullable<Json>
           id?: string
           max_score?: number
           percentage?: number
@@ -169,7 +176,7 @@ export type Database = {
           submitted_at?: string
         }
         Update: {
-          answers?: Json
+          answers?: NonNullable<Json>
           id?: string
           max_score?: number
           percentage?: number
@@ -204,6 +211,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           class_id?: string | null
           created_at?: string
@@ -247,6 +255,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -274,6 +283,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -300,6 +310,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           full_name?: string | null

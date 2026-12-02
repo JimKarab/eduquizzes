@@ -50,6 +50,7 @@ function EditQuizPage() {
     question_type: q.question_type as QuestionType,
     prompt: q.prompt,
     image_url: q.image_url ?? null,
+    allow_multiple_matches: q.allow_multiple_matches ?? false,
     options: (q.options as unknown as string[] | MatchingPair[] | ImageMatchingPair[] | ImagePin[]) ?? [],
     correct_answer: q.correct_answer as unknown as string | boolean | Record<string, string>,
     points: q.points,

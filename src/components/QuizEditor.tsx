@@ -74,6 +74,7 @@ function createBlankQuestion(type: QuestionType, position: number): QuizQuestion
     return {
       question_type: "matching",
       prompt: "Αντιστοίχισε τα παρακάτω στοιχεία:",
+      allow_multiple_matches: false,
       options: [
         { left: "", right: "" },
         { left: "", right: "" },
@@ -88,6 +89,7 @@ function createBlankQuestion(type: QuestionType, position: number): QuizQuestion
     return {
       question_type: "image_matching",
       prompt: "Αντιστοίχισε κάθε εικόνα με τη σωστή ετικέτα:",
+      allow_multiple_matches: false,
       options: [
         { id: `img_${Date.now()}_1`, image_url: "", label: "" },
         { id: `img_${Date.now()}_2`, image_url: "", label: "" },
@@ -102,6 +104,7 @@ function createBlankQuestion(type: QuestionType, position: number): QuizQuestion
       question_type: "image_pins",
       prompt: "Τοποθέτησε τη σωστή ετικέτα σε κάθε pin της εικόνας:",
       image_url: null,
+      allow_multiple_matches: false,
       options: [],
       correct_answer: {},
       points: 2,
@@ -385,6 +388,7 @@ export function QuizEditor({
           question_type: q.question_type,
           prompt: q.prompt.trim(),
           image_url: q.image_url ?? null,
+          allow_multiple_matches: Boolean(q.allow_multiple_matches),
           options: q.options as unknown as never,
           correct_answer: correctAnswer as unknown as never,
           points: Math.max(1, q.points || 1),
@@ -619,6 +623,24 @@ export function QuizEditor({
             {q.question_type === "matching" ? (
               <div className="space-y-2">
                 <Label className="text-xs text-muted-foreground">Ζεύγη Αντιστοίχισης (Όρος → Αντιστοιχία)</Label>
+                <div className="flex flex-wrap gap-2 pb-1">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={!q.allow_multiple_matches ? "default" : "outline"}
+                    onClick={() => updateQuestion(idx, { allow_multiple_matches: false })}
+                  >
+                    Μία αντιστοιχία (μειώνονται οι επιλογές)
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={q.allow_multiple_matches ? "default" : "outline"}
+                    onClick={() => updateQuestion(idx, { allow_multiple_matches: true })}
+                  >
+                    Μία απάντηση σε πολλά
+                  </Button>
+                </div>
                 {(q.options as MatchingPair[]).map((pair, pIdx) => (
                   <div key={pIdx} className="grid grid-cols-2 gap-2">
                     <Input
@@ -673,6 +695,24 @@ export function QuizEditor({
                 <Label className="text-xs text-muted-foreground">
                   Ζεύγη Εικόνας → Ετικέτας (ανέβασε εικόνα και γράψε τη σωστή αντιστοιχία)
                 </Label>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={!q.allow_multiple_matches ? "default" : "outline"}
+                    onClick={() => updateQuestion(idx, { allow_multiple_matches: false })}
+                  >
+                    Μία αντιστοιχία (μειώνονται οι επιλογές)
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={q.allow_multiple_matches ? "default" : "outline"}
+                    onClick={() => updateQuestion(idx, { allow_multiple_matches: true })}
+                  >
+                    Μία απάντηση σε πολλά
+                  </Button>
+                </div>
                 {(q.options as ImageMatchingPair[]).map((pair, pIdx) => {
                   const pairKey = `${idx}-${pair.id}`;
                   return (
@@ -755,13 +795,33 @@ export function QuizEditor({
             ) : null}
 
             {q.question_type === "image_pins" ? (
-              <ImagePinsEditor
-                imageUrl={q.image_url}
-                pins={Array.isArray(q.options) ? (q.options as ImagePin[]) : []}
-                uploading={uploadingIdx === idx}
-                onUploadImage={(file) => handleQuestionImageUpload(idx, file)}
-                onChangePins={(nextPins) => updateQuestion(idx, { options: nextPins })}
-              />
+              <div className="space-y-3">
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={!q.allow_multiple_matches ? "default" : "outline"}
+                    onClick={() => updateQuestion(idx, { allow_multiple_matches: false })}
+                  >
+                    Μία αντιστοιχία (μειώνονται οι επιλογές)
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={q.allow_multiple_matches ? "default" : "outline"}
+                    onClick={() => updateQuestion(idx, { allow_multiple_matches: true })}
+                  >
+                    Μία απάντηση σε πολλά
+                  </Button>
+                </div>
+                <ImagePinsEditor
+                  imageUrl={q.image_url}
+                  pins={Array.isArray(q.options) ? (q.options as ImagePin[]) : []}
+                  uploading={uploadingIdx === idx}
+                  onUploadImage={(file) => handleQuestionImageUpload(idx, file)}
+                  onChangePins={(nextPins) => updateQuestion(idx, { options: nextPins })}
+                />
+              </div>
             ) : null}
           </div>
         ))}

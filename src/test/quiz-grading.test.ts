@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { gradeSubmission, parseClassroomCsv } from "@/lib/quiz-types";
+import {
+  getAvailableMatchingChoices,
+  gradeSubmission,
+  parseClassroomCsv,
+} from "@/lib/quiz-types";
 
 describe("gradeSubmission", () => {
   it("grades multiple choice, true/false, matching, and short answer questions accurately", () => {
@@ -53,6 +57,33 @@ describe("gradeSubmission", () => {
     expect(graded.percentage).toBe(40);
     expect(graded.results["q_img"]).toBe(true);
     expect(graded.results["q_pins"]).toBe(false);
+  });
+});
+
+describe("getAvailableMatchingChoices", () => {
+  it("reduces available choices when one-to-one mode is enabled", () => {
+    const choices = ["Αθήνα", "Θεσσαλονίκη", "Πάτρα"];
+    const currentAnswers = { "Πρωτεύουσα": "Αθήνα" };
+
+    expect(getAvailableMatchingChoices(choices, currentAnswers, "Συμπρωτεύουσα", false)).toEqual([
+      "Θεσσαλονίκη",
+      "Πάτρα",
+    ]);
+    expect(getAvailableMatchingChoices(choices, currentAnswers, "Πρωτεύουσα", false)).toEqual([
+      "Αθήνα",
+      "Θεσσαλονίκη",
+      "Πάτρα",
+    ]);
+  });
+
+  it("keeps all unique choices available when multiple matches are allowed", () => {
+    const choices = ["Θηλαστικό", "Πτηνό", "Θηλαστικό"];
+    const currentAnswers = { "Σκύλος": "Θηλαστικό" };
+
+    expect(getAvailableMatchingChoices(choices, currentAnswers, "Γάτα", true)).toEqual([
+      "Θηλαστικό",
+      "Πτηνό",
+    ]);
   });
 });
 

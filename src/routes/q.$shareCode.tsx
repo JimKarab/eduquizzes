@@ -5,6 +5,7 @@ import { CheckCircle2, XCircle, Send } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { BrandLogo } from "@/components/BrandLogo";
 import {
+  getAvailableMatchingChoices,
   QUESTION_TYPE_LABELS,
   type MatchingPair,
   type ImageMatchingPair,
@@ -90,14 +91,14 @@ function StudentQuizPage() {
     const map: Record<string, string[]> = {};
     for (const q of data?.questions ?? []) {
       if (q.question_type === "matching" && Array.isArray(q.options)) {
-        const rights = (q.options as unknown as MatchingPair[])
-          .map((p) => p.right)
-          .filter(Boolean);
+        const rights = Array.from(
+          new Set((q.options as unknown as MatchingPair[]).map((p) => p.right).filter(Boolean)),
+        );
         map[q.id] = [...rights].sort((a, b) => a.localeCompare(b, "el"));
       } else if (q.question_type === "image_matching" && Array.isArray(q.options)) {
-        const labels = (q.options as unknown as ImageMatchingPair[])
-          .map((p) => p.label)
-          .filter(Boolean);
+        const labels = Array.from(
+          new Set((q.options as unknown as ImageMatchingPair[]).map((p) => p.label).filter(Boolean)),
+        );
         map[q.id] = [...labels].sort((a, b) => a.localeCompare(b, "el"));
       }
     }
@@ -297,31 +298,56 @@ function StudentQuizPage() {
                   <div className="space-y-3">
                     {(q.options as unknown as MatchingPair[]).map((pair, pIdx) => {
                       const currentMap = (answers[q.id] as Record<string, string> | undefined) ?? {};
+                      const allowMultiple = Boolean(q.allow_multiple_matches);
+                      const availableChoices = getAvailableMatchingChoices(
+                        matchingChoicesByQuestion[q.id] ?? [],
+                        currentMap,
+                        pair.left,
+                        allowMultiple,
+                      );
+                      const selectedVal = currentMap[pair.left] ?? "";
                       return (
                         <div key={pIdx} className="grid sm:grid-cols-2 gap-2 items-center">
                           <div className="rounded-lg bg-secondary/60 px-3 py-2 text-sm font-medium">
                             {pair.left}
                           </div>
-                          <Select
-                            value={currentMap[pair.left] ?? ""}
-                            onValueChange={(val) =>
-                              setAnswers((prev) => ({
-                                ...prev,
-                                [q.id]: { ...currentMap, [pair.left]: val },
-                              }))
-                            }
-                          >
-                            <SelectTrigger>
-                              <SelectValue placeholder="Επίλεξε αντιστοιχία..." />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {(matchingChoicesByQuestion[q.id] ?? []).map((opt) => (
-                                <SelectItem key={opt} value={opt}>
-                                  {opt}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                          <div className="flex items-center gap-1.5">
+                            <Select
+                              value={selectedVal}
+                              onValueChange={(val) =>
+                                setAnswers((prev) => ({
+                                  ...prev,
+                                  [q.id]: { ...currentMap, [pair.left]: val },
+                                }))
+                              }
+                            >
+                              <SelectTrigger>
+                                <SelectValue placeholder="Επίλεξε αντιστοιχία..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {availableChoices.map((opt) => (
+                                  <SelectItem key={opt} value={opt}>
+                                    {opt}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            {selectedVal && !allowMultiple ? (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`Καθαρισμός επιλογής για ${pair.left}`}
+                                onClick={() => {
+                                  const next = { ...currentMap };
+                                  delete next[pair.left];
+                                  setAnswers((prev) => ({ ...prev, [q.id]: next }));
+                                }}
+                              >
+                                ×
+                              </Button>
+                            ) : null}
+                          </div>
                         </div>
                       );
                     })}
@@ -340,6 +366,14 @@ function StudentQuizPage() {
                   <div className="grid gap-4 sm:grid-cols-2">
                     {(q.options as unknown as ImageMatchingPair[]).map((pair) => {
                       const currentMap = (answers[q.id] as Record<string, string> | undefined) ?? {};
+                      const allowMultiple = Boolean(q.allow_multiple_matches);
+                      const availableChoices = getAvailableMatchingChoices(
+                        matchingChoicesByQuestion[q.id] ?? [],
+                        currentMap,
+                        pair.id,
+                        allowMultiple,
+                      );
+                      const selectedVal = currentMap[pair.id] ?? "";
                       return (
                         <div
                           key={pair.id}
@@ -351,26 +385,43 @@ function StudentQuizPage() {
                               className="h-36 w-full rounded-lg object-contain bg-secondary/30"
                             />
                           ) : null}
-                          <Select
-                            value={currentMap[pair.id] ?? ""}
-                            onValueChange={(val) =>
-                              setAnswers((prev) => ({
-                                ...prev,
-                                [q.id]: { ...currentMap, [pair.id]: val },
-                              }))
-                            }
-                          >
-                            <SelectTrigger>
-                              <SelectValue placeholder="Επίλεξε αντιστοιχία..." />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {(matchingChoicesByQuestion[q.id] ?? []).map((opt) => (
-                                <SelectItem key={opt} value={opt}>
-                                  {opt}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                          <div className="flex items-center gap-1.5">
+                            <Select
+                              value={selectedVal}
+                              onValueChange={(val) =>
+                                setAnswers((prev) => ({
+                                  ...prev,
+                                  [q.id]: { ...currentMap, [pair.id]: val },
+                                }))
+                              }
+                            >
+                              <SelectTrigger>
+                                <SelectValue placeholder="Επίλεξε αντιστοιχία..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {availableChoices.map((opt) => (
+                                  <SelectItem key={opt} value={opt}>
+                                    {opt}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            {selectedVal && !allowMultiple ? (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label="Καθαρισμός επιλογής"
+                                onClick={() => {
+                                  const next = { ...currentMap };
+                                  delete next[pair.id];
+                                  setAnswers((prev) => ({ ...prev, [q.id]: next }));
+                                }}
+                              >
+                                ×
+                              </Button>
+                            ) : null}
+                          </div>
                         </div>
                       );
                     })}
@@ -381,6 +432,7 @@ function StudentQuizPage() {
                   <ImagePinsStudent
                     imageUrl={q.image_url}
                     pins={q.options as unknown as ImagePin[]}
+                    allowMultipleMatches={Boolean(q.allow_multiple_matches)}
                     value={(answers[q.id] as Record<string, string> | undefined) ?? {}}
                     onChange={(nextMap) => setAnswers((prev) => ({ ...prev, [q.id]: nextMap }))}
                   />
