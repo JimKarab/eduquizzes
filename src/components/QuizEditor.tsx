@@ -4,6 +4,12 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Sparkles, Plus, Trash2, Save, Loader2, ImagePlus, Paperclip, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { generateQuizFn } from "@/lib/ai/generate-quiz.functions";
+import {
+  AI_QUESTION_TYPES,
+  DEFAULT_AI_QUESTION_TYPE_COUNTS,
+  getAiQuestionTotal,
+  type AiQuestionTypeCounts,
+} from "@/lib/ai/question-type-counts";
 import { QuizQuestionImage } from "@/components/QuizQuestionImage";
 import { ImagePinsEditor } from "@/components/ImagePinsEditor";
 import { QuizTagsEditor } from "@/components/QuizTagsEditor";
@@ -23,7 +29,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -152,7 +157,6 @@ export function QuizEditor({
   const [aiOpen, setAiOpen] = useState(false);
   const [aiTopic, setAiTopic] = useState("");
   const [aiGrade, setAiGrade] = useState("");
-  const [aiCount, setAiCount] = useState(5);
   const [aiSourceText, setAiSourceText] = useState("");
   const [aiAttachment, setAiAttachment] = useState<{
     kind: "image" | "pdf";
@@ -162,13 +166,10 @@ export function QuizEditor({
   } | null>(null);
   const [uploadingIdx, setUploadingIdx] = useState<number | null>(null);
   const [uploadingPairKey, setUploadingPairKey] = useState<string | null>(null);
-  type AiQuestionType = "multiple_choice" | "true_false" | "matching" | "short_answer";
-  const [aiTypes, setAiTypes] = useState<AiQuestionType[]>([
-    "multiple_choice",
-    "true_false",
-    "matching",
-    "short_answer",
-  ]);
+  const [aiTypeCounts, setAiTypeCounts] = useState<AiQuestionTypeCounts>({
+    ...DEFAULT_AI_QUESTION_TYPE_COUNTS,
+  });
+  const aiCount = getAiQuestionTotal(aiTypeCounts);
   const [aiLoading, setAiLoading] = useState(false);
 
   const { data: classes = [] } = useQuery({
@@ -300,8 +301,12 @@ export function QuizEditor({
       toast.error("Γράψε θέμα, επικόλλησε κείμενο ή επισύναψε έγγραφο/εικόνα.");
       return;
     }
-    if (aiTypes.length === 0) {
-      toast.error("Επίλεξε τουλάχιστον έναν τύπο ερώτησης.");
+    if (aiCount < 1) {
+      toast.error("Βάλε τουλάχιστον μία ερώτηση σε έναν τύπο.");
+      return;
+    }
+    if (aiCount > 30) {
+      toast.error("Το σύνολο των ερωτήσεων μπορεί να είναι έως 30.");
       return;
     }
     setAiLoading(true);
@@ -310,8 +315,7 @@ export function QuizEditor({
         data: {
           ...(aiTopic.trim() ? { topic: aiTopic.trim() } : {}),
           ...(aiGrade.trim() ? { gradeLevel: aiGrade.trim() } : {}),
-          count: aiCount,
-          questionTypes: aiTypes,
+          questionTypeCounts: aiTypeCounts,
           language: "Ελληνικά",
           ...(aiSourceText.trim() ? { sourceText: aiSourceText.trim() } : {}),
           ...(aiAttachment ? { attachment: aiAttachment } : {}),
@@ -428,10 +432,6 @@ export function QuizEditor({
 
   function updateQuestion(idx: number, patch: Partial<QuizQuestionDraft>) {
     setQuestions((prev) => prev.map((q, i) => (i === idx ? { ...q, ...patch } : q)));
-  }
-
-  function toggleAiType(t: AiQuestionType) {
-    setAiTypes((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]));
   }
 
   return (
@@ -893,41 +893,14 @@ export function QuizEditor({
                 onChange={(e) => setAiTopic(e.target.value)}
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="ai-grade">Τάξη / Επίπεδο</Label>
-                <Input
-                  id="ai-grade"
-                  placeholder="π.χ. Β' Γυμνασίου"
-                  value={aiGrade}
-                  onChange={(e) => setAiGrade(e.target.value)}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="ai-count">Σύνολο Ερωτήσεων (1–30)</Label>
-                <Input
-                  id="ai-count"
-                  type="number"
-                  min={1}
-                  max={30}
-                  value={aiCount}
-                  onChange={(e) => setAiCount(Math.min(30, Math.max(1, Number(e.target.value) || 5)))}
-                />
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {[5, 10, 15, 20].map((preset) => (
-                <Button
-                  key={preset}
-                  type="button"
-                  size="sm"
-                  variant={aiCount === preset ? "default" : "outline"}
-                  className="h-7 px-2.5 text-xs"
-                  onClick={() => setAiCount(preset)}
-                >
-                  {preset} ερωτήσεις
-                </Button>
-              ))}
+            <div className="space-y-1.5">
+              <Label htmlFor="ai-grade">Τάξη / Επίπεδο</Label>
+              <Input
+                id="ai-grade"
+                placeholder="π.χ. Β' Γυμνασίου"
+                value={aiGrade}
+                onChange={(e) => setAiGrade(e.target.value)}
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="ai-source-text">Επικόλληση κειμένου / σημειώσεων (προαιρετικό)</Label>
@@ -966,25 +939,56 @@ export function QuizEditor({
                 </div>
               ) : null}
             </div>
-            <div className="space-y-2">
-              <Label>Τύποι Ερωτήσεων</Label>
-              <div className="grid grid-cols-2 gap-2">
-                {(["multiple_choice", "true_false", "matching", "short_answer"] as AiQuestionType[]).map(
-                  (t) => (
-                    <label key={t} className="flex items-center gap-2 text-sm cursor-pointer">
-                      <Checkbox checked={aiTypes.includes(t)} onCheckedChange={() => toggleAiType(t)} />
-                      <span>{QUESTION_TYPE_LABELS[t]}</span>
-                    </label>
-                  ),
-                )}
+            <div className="space-y-3 rounded-lg border border-border bg-secondary/30 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label>Ερωτήσεις ανά τύπο</Label>
+                <span
+                  className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                    aiCount > 30 || aiCount === 0
+                      ? "bg-destructive/10 text-destructive"
+                      : "bg-primary/10 text-primary"
+                  }`}
+                  aria-live="polite"
+                >
+                  Σύνολο: {aiCount} / 30
+                </span>
               </div>
+              <p className="text-xs text-muted-foreground">
+                Βάλε 0 για να εξαιρέσεις έναν τύπο. Το AI θα ακολουθήσει ακριβώς την κατανομή.
+              </p>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {AI_QUESTION_TYPES.map((type) => (
+                  <div key={type} className="flex items-center justify-between gap-3">
+                    <Label htmlFor={`ai-count-${type}`} className="text-sm font-normal">
+                      {QUESTION_TYPE_LABELS[type]}
+                    </Label>
+                    <Input
+                      id={`ai-count-${type}`}
+                      type="number"
+                      min={0}
+                      max={30}
+                      value={aiTypeCounts[type]}
+                      onChange={(e) =>
+                        setAiTypeCounts((prev) => ({
+                          ...prev,
+                          [type]: Math.min(30, Math.max(0, Math.round(Number(e.target.value) || 0))),
+                        }))
+                      }
+                      className="h-9 w-20 text-center"
+                    />
+                  </div>
+                ))}
+              </div>
+              {aiCount > 30 ? (
+                <p className="text-xs text-destructive">Μείωσε τα ποσά ώστε το σύνολο να μην ξεπερνά τις 30 ερωτήσεις.</p>
+              ) : null}
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setAiOpen(false)}>
               Ακύρωση
             </Button>
-            <Button disabled={aiLoading} onClick={handleAiGenerate}>
+            <Button disabled={aiLoading || aiCount < 1 || aiCount > 30} onClick={handleAiGenerate}>
               {aiLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
               {aiLoading ? "Δημιουργία..." : "Δημιουργία Quiz"}
             </Button>

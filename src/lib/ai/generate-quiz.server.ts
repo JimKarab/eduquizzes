@@ -2,6 +2,15 @@ import { createOpenAI } from "@ai-sdk/openai";
 import { streamText, type UserContent } from "ai";
 import { createLovableAiGatewayRunIdFetch } from "./run-id";
 import type { QuestionType, QuizQuestionDraft, MatchingPair } from "@/lib/quiz-types";
+import {
+  formatAiQuestionTypePlan,
+  getActiveAiQuestionTypes,
+  getAiQuestionTotal,
+  hasExactQuestionTypeCounts,
+  normalizeAiQuestionTypeCounts,
+  selectQuestionsWithinTypeCounts,
+  type AiQuestionTypeCounts,
+} from "./question-type-counts";
 
 export interface QuizSourceAttachment {
   kind: "image" | "pdf";
@@ -13,8 +22,7 @@ export interface QuizSourceAttachment {
 export interface GenerateQuizInput {
   topic?: string;
   gradeLevel?: string;
-  count: number;
-  questionTypes: QuestionType[];
+  questionTypeCounts: AiQuestionTypeCounts;
   language?: string;
   sourceText?: string;
   attachment?: QuizSourceAttachment;
@@ -35,11 +43,9 @@ export async function generateQuizWithAi(input: GenerateQuizInput): Promise<Gene
     throw new Error("Λείπει η ρύθμιση του LOVABLE_API_KEY στον server.");
   }
 
-  const safeCount = Math.min(Math.max(Math.round(input.count || 5), 1), 30);
-  const allowedTypes: QuestionType[] =
-    input.questionTypes.length > 0
-      ? input.questionTypes
-      : ["multiple_choice", "true_false", "matching", "short_answer"];
+  const questionTypeCounts = normalizeAiQuestionTypeCounts(input.questionTypeCounts);
+  const safeCount = getAiQuestionTotal(questionTypeCounts);
+  const allowedTypes: QuestionType[] = getActiveAiQuestionTypes(questionTypeCounts);
 
   const runIdFetch = createLovableAiGatewayRunIdFetch();
   const provider = createOpenAI({
@@ -69,11 +75,13 @@ export async function generateQuizWithAi(input: GenerateQuizInput): Promise<Gene
   ]
 }`;
 
-  const userPrompt = `Δημιούργησε ένα quiz σε JSON με ΑΚΡΙΒΩΣ ${safeCount} ερωτήσεις.
+  const userPrompt = `Δημιούργησε ένα quiz σε JSON με ΑΚΡΙΒΩΣ ${safeCount} ερωτήσεις συνολικά.
 ${input.topic ? `Θέμα / Οδηγίες: "${input.topic}".` : "Βάσισε όλες τις ερωτήσεις και τις απαντήσεις αποκλειστικά στο επισυναπτόμενο υλικό."}
 Επίπεδο/Τάξη: ${input.gradeLevel || "Γενικό σχολικό επίπεδο"}.
 Γλώσσα: ${input.language || "Ελληνικά"}.
-Επιτρεπόμενοι τύποι ερωτήσεων (μοιράστε τις ισόρροπα): ${allowedTypes.join(", ")}.${
+Υποχρεωτική κατανομή ερωτήσεων ανά τύπο:
+${formatAiQuestionTypePlan(questionTypeCounts)}
+Μην προσθέσεις και μην αφαιρέσεις ερωτήσεις από κανέναν τύπο. Μην χρησιμοποιήσεις τύπο που δεν περιλαμβάνεται παραπάνω.${
     input.sourceText
       ? `\n\n--- ΥΛΙΚΟ / ΚΕΙΜΕΝΟ ΑΝΑΦΟΡΑΣ ---\n${input.sourceText.slice(0, 24000)}\n--- ΤΕΛΟΣ ΥΛΙΚΟΥ ---`
       : ""
@@ -180,9 +188,20 @@ ${input.topic ? `Θέμα / Οδηγίες: "${input.topic}".` : "Βάσισε �
     };
   });
 
+  const selectedQuestions = selectQuestionsWithinTypeCounts(questions, questionTypeCounts);
+  if (!hasExactQuestionTypeCounts(selectedQuestions, questionTypeCounts)) {
+    throw new Error(
+      "Το AI δεν τήρησε την κατανομή ερωτήσεων ανά τύπο. Δοκίμασε ξανά με την ίδια ρύθμιση.",
+    );
+  }
+  const plannedQuestions = selectedQuestions.map((question, index) => ({
+    ...question,
+    position: index,
+  }));
+
   return {
     title: String(obj.title || (input.topic ? `Quiz: ${input.topic}` : "Νέο Quiz από Υλικό")),
     description: String(obj.description || ""),
-    questions,
+    questions: plannedQuestions,
   };
 }

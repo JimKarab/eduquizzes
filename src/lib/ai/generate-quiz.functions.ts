@@ -1,14 +1,27 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { getAiQuestionTotal, normalizeAiQuestionTypeCounts } from "./question-type-counts";
+
+const questionTypeCountsSchema = z
+  .object({
+    multiple_choice: z.number().int().min(0).max(30),
+    true_false: z.number().int().min(0).max(30),
+    matching: z.number().int().min(0).max(30),
+    short_answer: z.number().int().min(0).max(30),
+  })
+  .refine(
+    (counts) => {
+      const total = getAiQuestionTotal(normalizeAiQuestionTypeCounts(counts));
+      return total >= 1 && total <= 30;
+    },
+    { message: "Το σύνολο των ερωτήσεων πρέπει να είναι από 1 έως 30." },
+  );
 
 const generateQuizSchema = z.object({
   topic: z.string().max(300).optional(),
   gradeLevel: z.string().max(100).optional(),
-  count: z.number().int().min(1).max(30).default(5),
-  questionTypes: z
-    .array(z.enum(["multiple_choice", "true_false", "matching", "short_answer"]))
-    .min(1),
+  questionTypeCounts: questionTypeCountsSchema,
   language: z.string().max(40).optional(),
   sourceText: z.string().max(30000).optional(),
   attachment: z
@@ -32,8 +45,7 @@ export const generateQuizFn = createServerFn({ method: "POST" })
     return generateQuizWithAi({
       ...(data.topic?.trim() ? { topic: data.topic.trim() } : {}),
       ...(data.gradeLevel ? { gradeLevel: data.gradeLevel } : {}),
-      count: data.count,
-      questionTypes: data.questionTypes,
+      questionTypeCounts: data.questionTypeCounts,
       ...(data.language ? { language: data.language } : {}),
       ...(data.sourceText?.trim() ? { sourceText: data.sourceText.trim() } : {}),
       ...(data.attachment ? { attachment: data.attachment } : {}),
