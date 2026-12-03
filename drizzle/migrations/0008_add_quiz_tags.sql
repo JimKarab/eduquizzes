@@ -1,0 +1,2 @@
+ALTER TABLE public.quizzes ADD COLUMN tags text[] NOT NULL DEFAULT '{}';
+COMMENT ON COLUMN public.quizzes.tags IS 'Teacher-defined labels for organizing quizzes; access follows existing quiz ownership policies.';

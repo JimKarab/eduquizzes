@@ -207,6 +207,7 @@ export type Database = {
           is_published: boolean
           require_student_email: boolean
           share_code: string
+          tags: string[]
           teacher_id: string
           title: string
           updated_at: string
@@ -220,6 +221,7 @@ export type Database = {
           is_published?: boolean
           require_student_email?: boolean
           share_code: string
+          tags?: string[]
           teacher_id: string
           title: string
           updated_at?: string
@@ -232,6 +234,7 @@ export type Database = {
           is_published?: boolean
           require_student_email?: boolean
           share_code?: string
+          tags?: string[]
           teacher_id?: string
           title?: string
           updated_at?: string

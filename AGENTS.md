@@ -33,3 +33,6 @@ use the editor.
 - Private queries must filter by the signed-in owner and include the user ID in their cache keys; published quiz access is intentionally public and must not populate a teacher workspace.
 - Teacher and student cards are stored as one row per account in their respective tables, with roles stored separately; never create one table per user.
 - Submission ownership must come from a server-validated bearer token, never from a submitted user ID or an unverified email; guests have null ownership.
+
+## Quiz organization
+- Store quiz labels in the quiz's text-array field and derive suggestions from owner-scoped quiz queries; this reuses quiz access rules without a separate label ownership model.

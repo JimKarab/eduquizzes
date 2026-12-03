@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   PlusCircle,
@@ -11,12 +12,15 @@ import {
   Users,
   CheckCircle2,
   TrendingUp,
+  Tags,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { teacherQuizzes, teacherClasses, teacherSubmissions } from "@/lib/account-data";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { normalizeQuizTags, matchesQuizTag } from "@/lib/quiz-tags";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -36,6 +40,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 function DashboardPage() {
   const { user } = Route.useRouteContext();
   const queryClient = useQueryClient();
+  const [tagFilter, setTagFilter] = useState("all");
 
   const { data, isLoading } = useQuery({
     queryKey: ["teacher-dashboard", user.id],
@@ -95,6 +100,10 @@ function DashboardPage() {
   }
 
   const quizzes = data?.quizzes ?? [];
+  const availableTags = normalizeQuizTags(quizzes.flatMap((quiz) => quiz.tags)).sort((a, b) => a.localeCompare(b, "el"));
+  const visibleQuizzes = quizzes.filter((quiz) =>
+    tagFilter === "all" || (tagFilter === "untagged" ? quiz.tags.length === 0 : matchesQuizTag(quiz.tags, tagFilter.slice(4))),
+  );
   const submissions = data?.submissions ?? [];
   const avgScore =
     submissions.length > 0
@@ -150,7 +159,22 @@ function DashboardPage() {
       </div>
 
       <section className="space-y-4">
-        <h2 className="text-lg font-semibold">Τα Quiz μου</h2>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="text-lg font-semibold">Τα Quiz μου <span className="text-sm font-normal text-muted-foreground">({visibleQuizzes.length})</span></h2>
+          <div className="flex items-center gap-2">
+            <Tags className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <Select value={tagFilter} onValueChange={setTagFilter}>
+              <SelectTrigger className="w-full sm:w-64" aria-label="Φίλτρο ετικέτας">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Όλες οι ετικέτες</SelectItem>
+                <SelectItem value="untagged">Χωρίς ετικέτες</SelectItem>
+                {availableTags.map((tag) => <SelectItem key={tag} value={`tag:${tag}`}>{tag}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
 
         {isLoading ? (
           <div className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
@@ -169,9 +193,14 @@ function DashboardPage() {
               </Link>
             </Button>
           </div>
+        ) : visibleQuizzes.length === 0 ? (
+          <div className="py-8 text-center space-y-3">
+            <p className="text-sm text-muted-foreground">Δεν υπάρχουν quiz με αυτή την ετικέτα.</p>
+            <Button variant="outline" onClick={() => setTagFilter("all")}>Όλα τα quiz</Button>
+          </div>
         ) : (
           <div className="grid gap-4">
-            {quizzes.map((quiz) => {
+            {visibleQuizzes.map((quiz) => {
               const subCount = submissions.filter((s) => s.quiz_id === quiz.id).length;
               const className =
                 quiz.classes && typeof quiz.classes === "object" && "name" in quiz.classes
@@ -194,6 +223,9 @@ function DashboardPage() {
                     {quiz.description ? (
                       <p className="text-sm text-muted-foreground line-clamp-1">{quiz.description}</p>
                     ) : null}
+                    {quiz.tags.length > 0 && <div className="flex flex-wrap gap-1.5">
+                      {quiz.tags.map((tag) => <Badge key={tag} variant="secondary" className="max-w-full whitespace-normal break-words">{tag}</Badge>)}
+                    </div>}
                     <p className="text-xs text-muted-foreground">
                       Κωδικός: <span className="font-mono font-medium text-foreground">{quiz.share_code}</span> ·{" "}
                       {subCount} {subCount === 1 ? "υποβολή" : "υποβολές"}

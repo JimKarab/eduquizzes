@@ -66,6 +66,7 @@ function EditQuizPage() {
       initialClassId={data.quiz.class_id}
       initialPublished={data.quiz.is_published}
       initialRequireStudentEmail={data.quiz.require_student_email}
+      initialTags={data.quiz.tags}
       initialQuestions={mappedQuestions}
     />
   );

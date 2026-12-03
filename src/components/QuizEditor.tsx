@@ -6,6 +6,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { generateQuizFn } from "@/lib/ai/generate-quiz.functions";
 import { QuizQuestionImage } from "@/components/QuizQuestionImage";
 import { ImagePinsEditor } from "@/components/ImagePinsEditor";
+import { QuizTagsEditor } from "@/components/QuizTagsEditor";
+import { normalizeQuizTags } from "@/lib/quiz-tags";
+import { teacherQuizzes } from "@/lib/account-data";
 import {
   QUESTION_TYPE_LABELS,
   generateShareCode,
@@ -47,6 +50,7 @@ interface QuizEditorProps {
   initialPublished?: boolean;
   initialRequireStudentEmail?: boolean;
   initialQuestions?: QuizQuestionDraft[];
+  initialTags?: string[];
 }
 
 function createBlankQuestion(type: QuestionType, position: number): QuizQuestionDraft {
@@ -130,12 +134,14 @@ export function QuizEditor({
   initialPublished = true,
   initialRequireStudentEmail = true,
   initialQuestions = [],
+  initialTags = [],
 }: QuizEditorProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const [title, setTitle] = useState(initialTitle);
   const [description, setDescription] = useState(initialDescription);
+  const [tags, setTags] = useState(initialTags);
   const [classId, setClassId] = useState<string>(initialClassId ?? "none");
   const [isPublished, setIsPublished] = useState(initialPublished);
   const [requireStudentEmail, setRequireStudentEmail] = useState(initialRequireStudentEmail);
@@ -171,6 +177,15 @@ export function QuizEditor({
       const { data, error } = await supabase.from("classes").select("id, name").eq("teacher_id", teacherId).order("name");
       if (error) throw error;
       return data ?? [];
+    },
+  });
+
+  const { data: tagSuggestions = [] } = useQuery({
+    queryKey: ["teacher-quiz-tags", teacherId],
+    queryFn: async () => {
+      const { data, error } = await teacherQuizzes(teacherId);
+      if (error) throw error;
+      return normalizeQuizTags((data ?? []).flatMap((quiz) => quiz.tags)).sort((a, b) => a.localeCompare(b, "el"));
     },
   });
 
@@ -333,6 +348,7 @@ export function QuizEditor({
             is_published: isPublished,
             require_student_email: requireStudentEmail,
             updated_at: new Date().toISOString(),
+            tags: normalizeQuizTags(tags),
           })
           .eq("id", targetQuizId).eq("teacher_id", teacherId);
         if (error) throw error;
@@ -353,6 +369,7 @@ export function QuizEditor({
             share_code: generateShareCode(),
             is_published: isPublished,
             require_student_email: requireStudentEmail,
+            tags: normalizeQuizTags(tags),
           })
           .select("id")
           .single();
@@ -401,6 +418,8 @@ export function QuizEditor({
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["teacher-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["teacher-quiz-tags", teacherId] });
+      queryClient.invalidateQueries({ queryKey: ["quiz-edit", quizId, teacherId] });
       toast.success(quizId ? "Το quiz ενημερώθηκε!" : "Το quiz αποθηκεύτηκε!");
       navigate({ to: "/dashboard" });
     },
@@ -466,6 +485,8 @@ export function QuizEditor({
             </Select>
           </div>
         </div>
+
+        <QuizTagsEditor tags={tags} suggestions={tagSuggestions} onChange={setTags} />
 
         <div className="space-y-1.5">
           <Label htmlFor="quiz-desc">Περιγραφή / Οδηγίες για μαθητές</Label>
