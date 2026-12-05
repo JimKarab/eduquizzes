@@ -36,3 +36,6 @@ use the editor.
 
 ## Quiz organization
 - Store quiz labels in the quiz's text-array field and derive suggestions from owner-scoped quiz queries; this reuses quiz access rules without a separate label ownership model.
+
+## Introductory quiz materials
+- Keep introductory media metadata and its visibility switch on the quiz, store files in owner-prefixed private storage, and sign student URLs only after checking publication, enabled visibility, attachment membership and the quiz owner's path; this preserves teacher isolation and prevents access to hidden or unrelated files.

@@ -13,6 +13,8 @@ import {
 import { QuizQuestionImage } from "@/components/QuizQuestionImage";
 import { ImagePinsEditor } from "@/components/ImagePinsEditor";
 import { QuizTagsEditor } from "@/components/QuizTagsEditor";
+import { QuizMaterialsEditor } from "@/components/QuizMaterialsEditor";
+import type { QuizMaterial } from "@/lib/quiz-materials";
 import { normalizeQuizTags } from "@/lib/quiz-tags";
 import { teacherQuizzes } from "@/lib/account-data";
 import {
@@ -56,6 +58,8 @@ interface QuizEditorProps {
   initialRequireStudentEmail?: boolean;
   initialQuestions?: QuizQuestionDraft[];
   initialTags?: string[];
+  initialMaterials?: QuizMaterial[];
+  initialMaterialsEnabled?: boolean;
 }
 
 function createBlankQuestion(type: QuestionType, position: number): QuizQuestionDraft {
@@ -140,6 +144,8 @@ export function QuizEditor({
   initialRequireStudentEmail = true,
   initialQuestions = [],
   initialTags = [],
+  initialMaterials = [],
+  initialMaterialsEnabled = false,
 }: QuizEditorProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -147,6 +153,9 @@ export function QuizEditor({
   const [title, setTitle] = useState(initialTitle);
   const [description, setDescription] = useState(initialDescription);
   const [tags, setTags] = useState(initialTags);
+  const [materials, setMaterials] = useState(initialMaterials);
+  const [materialsEnabled, setMaterialsEnabled] = useState(initialMaterialsEnabled);
+  const [materialsUploading, setMaterialsUploading] = useState(false);
   const [classId, setClassId] = useState<string>(initialClassId ?? "none");
   const [isPublished, setIsPublished] = useState(initialPublished);
   const [requireStudentEmail, setRequireStudentEmail] = useState(initialRequireStudentEmail);
@@ -336,6 +345,7 @@ export function QuizEditor({
   const saveQuiz = useMutation({
     mutationFn: async () => {
       if (!title.trim()) throw new Error("Δώσε τίτλο στο quiz.");
+      if (materialsUploading) throw new Error("Περίμενε να ολοκληρωθεί το ανέβασμα του υλικού.");
       const validQuestions = questions.filter((q) => q.prompt.trim().length > 0);
       if (validQuestions.length === 0) throw new Error("Πρόσθεσε τουλάχιστον μία ερώτηση.");
 
@@ -353,6 +363,8 @@ export function QuizEditor({
             require_student_email: requireStudentEmail,
             updated_at: new Date().toISOString(),
             tags: normalizeQuizTags(tags),
+            introductory_materials: materials,
+            materials_enabled: materialsEnabled,
           })
           .eq("id", targetQuizId).eq("teacher_id", teacherId);
         if (error) throw error;
@@ -374,6 +386,8 @@ export function QuizEditor({
             is_published: isPublished,
             require_student_email: requireStudentEmail,
             tags: normalizeQuizTags(tags),
+            introductory_materials: materials,
+            materials_enabled: materialsEnabled,
           })
           .select("id")
           .single();
@@ -450,7 +464,7 @@ export function QuizEditor({
             <Sparkles className="mr-2 h-4 w-4 text-primary" />
             Παραγωγή με AI
           </Button>
-          <Button type="button" disabled={saveQuiz.isPending} onClick={() => saveQuiz.mutate()}>
+          <Button type="button" disabled={saveQuiz.isPending || materialsUploading} onClick={() => saveQuiz.mutate()}>
             <Save className="mr-2 h-4 w-4" />
             {saveQuiz.isPending ? "Αποθήκευση..." : "Αποθήκευση Quiz"}
           </Button>
@@ -517,6 +531,15 @@ export function QuizEditor({
           </Label>
         </div>
       </div>
+
+      <QuizMaterialsEditor
+        teacherId={teacherId}
+        materials={materials}
+        enabled={materialsEnabled}
+        onChange={setMaterials}
+        onEnabledChange={setMaterialsEnabled}
+        onUploadingChange={setMaterialsUploading}
+      />
 
       <div className="space-y-4">
         {questions.map((q, idx) => (

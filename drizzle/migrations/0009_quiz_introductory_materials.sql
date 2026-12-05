@@ -1,0 +1,5 @@
+ALTER TABLE public.quizzes ADD COLUMN introductory_materials jsonb NOT NULL DEFAULT '[]'::jsonb, ADD COLUMN materials_enabled boolean NOT NULL DEFAULT false;
+ALTER TABLE public.quizzes ADD CONSTRAINT quiz_introductory_materials_array CHECK (jsonb_typeof(introductory_materials) = 'array');
+CREATE POLICY "Teachers read own quiz materials" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'quiz-materials' AND (storage.foldername(name))[1] = auth.uid()::text AND public.has_role(auth.uid(), 'teacher'));
+CREATE POLICY "Teachers upload own quiz materials" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'quiz-materials' AND (storage.foldername(name))[1] = auth.uid()::text AND owner_id = auth.uid()::text AND public.has_role(auth.uid(), 'teacher'));
+CREATE POLICY "Teachers delete own quiz materials" ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'quiz-materials' AND (storage.foldername(name))[1] = auth.uid()::text AND owner_id = auth.uid()::text AND public.has_role(auth.uid(), 'teacher'));

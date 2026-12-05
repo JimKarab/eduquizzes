@@ -204,7 +204,9 @@ export type Database = {
           created_at: string
           description: string | null
           id: string
+          introductory_materials: NonNullable<Json>
           is_published: boolean
+          materials_enabled: boolean
           require_student_email: boolean
           share_code: string
           tags: string[]
@@ -218,7 +220,9 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          introductory_materials?: NonNullable<Json>
           is_published?: boolean
+          materials_enabled?: boolean
           require_student_email?: boolean
           share_code: string
           tags?: string[]
@@ -231,7 +235,9 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          introductory_materials?: NonNullable<Json>
           is_published?: boolean
+          materials_enabled?: boolean
           require_student_email?: boolean
           share_code?: string
           tags?: string[]

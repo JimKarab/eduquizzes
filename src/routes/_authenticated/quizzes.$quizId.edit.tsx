@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { QuizEditor } from "@/components/QuizEditor";
+import { parseQuizMaterials } from "@/lib/quiz-materials";
 import type {
   QuestionType,
   QuizQuestionDraft,
@@ -67,6 +68,8 @@ function EditQuizPage() {
       initialPublished={data.quiz.is_published}
       initialRequireStudentEmail={data.quiz.require_student_email}
       initialTags={data.quiz.tags}
+      initialMaterials={parseQuizMaterials(data.quiz.introductory_materials)}
+      initialMaterialsEnabled={data.quiz.materials_enabled}
       initialQuestions={mappedQuestions}
     />
   );

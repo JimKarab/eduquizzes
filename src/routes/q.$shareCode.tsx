@@ -14,6 +14,8 @@ import {
 } from "@/lib/quiz-types";
 import { submitQuizAttemptFn } from "@/lib/quiz-submission.functions";
 import { QuizQuestionImage } from "@/components/QuizQuestionImage";
+import { QuizMaterialViewer } from "@/components/QuizMaterialViewer";
+import { parseQuizMaterials } from "@/lib/quiz-materials";
 import { ImagePinsStudent } from "@/components/ImagePinsStudent";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -165,6 +167,15 @@ function StudentQuizPage() {
           <h1 className="text-2xl sm:text-3xl font-bold">{quiz.title}</h1>
           {quiz.description ? <p className="text-sm text-muted-foreground">{quiz.description}</p> : null}
         </div>
+
+        {quiz.materials_enabled && parseQuizMaterials(quiz.introductory_materials).length > 0 ? (
+          <section aria-label="Βοηθητικό υλικό" className="space-y-5 border-y border-border py-5">
+            <h2 className="text-lg font-semibold">Βοηθητικό υλικό</h2>
+            {parseQuizMaterials(quiz.introductory_materials).map((material) => (
+              <QuizMaterialViewer key={material.id} material={material} shareCode={shareCode} />
+            ))}
+          </section>
+        ) : null}
 
         {submittedResult ? (
           <div className="rounded-2xl border border-border bg-card p-6 sm:p-8 space-y-6">
