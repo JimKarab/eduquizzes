@@ -4,7 +4,6 @@ import { createLovableAiGatewayRunIdFetch } from "./run-id";
 import type { QuestionType, QuizQuestionDraft, MatchingPair } from "@/lib/quiz-types";
 import {
   formatAiQuestionTypePlan,
-  getActiveAiQuestionTypes,
   getAiQuestionTotal,
   hasExactQuestionTypeCounts,
   normalizeAiQuestionTypeCounts,
@@ -45,7 +44,6 @@ export async function generateQuizWithAi(input: GenerateQuizInput): Promise<Gene
 
   const questionTypeCounts = normalizeAiQuestionTypeCounts(input.questionTypeCounts);
   const safeCount = getAiQuestionTotal(questionTypeCounts);
-  const allowedTypes: QuestionType[] = getActiveAiQuestionTypes(questionTypeCounts);
 
   const runIdFetch = createLovableAiGatewayRunIdFetch();
   const provider = createOpenAI({

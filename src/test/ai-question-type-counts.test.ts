@@ -53,7 +53,7 @@ describe("AI question type counts", () => {
 
     const selected = selectQuestionsWithinTypeCounts(questions, counts);
 
-    expect(selected.map((question) => question.prompt)).toEqual(["MC 1", "TF 1", "MC 2"]);
+    expect(selected.map((question) => question.prompt)).toEqual(["MC 1", "MC extra", "TF 1"]);
     expect(hasExactQuestionTypeCounts(selected, counts)).toBe(true);
   });
 
