@@ -71,6 +71,20 @@
       "when": 1796461552012,
       "tag": "0009_quiz_introductory_materials",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796559286717,
+      "tag": "0010_add_central_admin_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796559307846,
+      "tag": "0011_central_admin_class_access",
+      "breakpoints": true
     }
   ]
 }

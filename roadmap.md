@@ -7,3 +7,6 @@
 - [x] Store introductory quiz images, PDFs and videos with teacher-only upload access.
 - [x] Add teacher upload, removal and visibility controls and student material display.
 - [x] Verify material saving, playback, visibility and account isolation.
+- [ ] Add secure central administrator role and username sign-in without public administrator registration.
+- [ ] Add central class overview and editing while preserving each teacher's own classes.
+- [ ] Provision jimkarab after receiving the administrator email and verify administrator/teacher permissions.

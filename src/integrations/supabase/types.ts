@@ -14,6 +14,28 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_login_aliases: {
+        Row: {
+          created_at: string
+          email: string
+          user_id: string
+          username: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          user_id: string
+          username: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          user_id?: string
+          username?: string
+        }
+        Relationships: []
+      }
       class_students: {
         Row: {
           class_id: string
@@ -369,7 +391,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "teacher" | "student"
+      app_role: "teacher" | "student" | "admin"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -497,7 +519,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["teacher", "student"],
+      app_role: ["teacher", "student", "admin"],
     },
   },
 } as const
