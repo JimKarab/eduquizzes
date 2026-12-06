@@ -35,9 +35,10 @@ export function validateMaterialFile(file: { type: string; size: number }): Quiz
 }
 
 export function canViewPublishedQuizMaterial(
-  quiz: { is_published: boolean; materials_enabled: boolean; introductory_materials: unknown } | null,
+  quiz: { teacher_id: string; is_published: boolean; materials_enabled: boolean; introductory_materials: unknown } | null,
   materialId: string,
 ): boolean {
   return Boolean(quiz?.is_published && quiz.materials_enabled &&
-    parseQuizMaterials(quiz.introductory_materials).some((material) => material.id === materialId));
+    parseQuizMaterials(quiz.introductory_materials).some((material) =>
+      material.id === materialId && material.path.startsWith(`${quiz.teacher_id}/`)));
 }

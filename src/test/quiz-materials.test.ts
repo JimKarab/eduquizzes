@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { canViewPublishedQuizMaterial, parseQuizMaterials, validateMaterialFile } from "@/lib/quiz-materials";
 
 const material = { id: "11111111-1111-4111-8111-111111111111", path: "teacher/file.pdf", filename: "Βοήθημα.pdf", kind: "pdf" };
-const quiz = { is_published: true, materials_enabled: true, introductory_materials: [material] };
+const quiz = { teacher_id: "teacher", is_published: true, materials_enabled: true, introductory_materials: [material] };
 
 describe("introductory quiz materials", () => {
   it("accepts image, PDF and video uploads", () => {
@@ -23,6 +23,10 @@ describe("introductory quiz materials", () => {
   it("denies material that is not attached to that quiz", () => {
     expect(canViewPublishedQuizMaterial(quiz, "22222222-2222-4222-8222-222222222222")).toBe(false);
     expect(canViewPublishedQuizMaterial(null, material.id)).toBe(false);
+  });
+  it("denies another teacher's file even if its metadata is attached to this quiz", () => {
+    expect(canViewPublishedQuizMaterial({ ...quiz, teacher_id: "another-teacher" }, material.id)).toBe(false);
+    expect(canViewPublishedQuizMaterial({ ...quiz, introductory_materials: [{ ...material, path: "teacher-other/file.pdf" }] }, material.id)).toBe(false);
   });
   it("rejects unsafe uploads and files above the storage limit", () => {
     expect(() => validateMaterialFile({ type: "text/html", size: 100 })).toThrow();
