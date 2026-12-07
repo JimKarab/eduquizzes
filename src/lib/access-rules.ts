@@ -12,3 +12,12 @@ export function getPortalPath(role: UserRole): "/admin" | "/student" | "/dashboa
 export function canManageClass(role: UserRole, userId: string, teacherId: string): boolean {
   return role === "admin" || (role === "teacher" && userId === teacherId);
 }
+
+export function canManageAccount(
+  actorRole: UserRole,
+  actorUserId: string,
+  targetRole: UserRole,
+  targetUserId: string,
+): boolean {
+  return actorRole === "admin" && targetRole !== "admin" && actorUserId !== targetUserId;
+}

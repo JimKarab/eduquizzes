@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canManageClass, getPortalPath, isRegistrationRole } from "@/lib/access-rules";
+import { canManageAccount, canManageClass, getPortalPath, isRegistrationRole } from "@/lib/access-rules";
 
 describe("central administrator and teacher class permissions", () => {
   it("routes administrators to their separate workspace", () => {
@@ -21,5 +21,13 @@ describe("central administrator and teacher class permissions", () => {
   });
   it("never gives students class-management access", () => {
     expect(canManageClass("student", "student-a", "student-a")).toBe(false);
+  });
+  it("allows central administrators to manage teacher and student accounts, but not admin accounts", () => {
+    expect(canManageAccount("admin", "admin-a", "teacher", "teacher-1")).toBe(true);
+    expect(canManageAccount("admin", "admin-a", "student", "student-1")).toBe(true);
+    expect(canManageAccount("admin", "admin-a", "admin", "admin-a")).toBe(false);
+    expect(canManageAccount("admin", "admin-a", "admin", "admin-b")).toBe(false);
+    expect(canManageAccount("teacher", "teacher-1", "student", "student-1")).toBe(false);
+    expect(canManageAccount("student", "student-1", "teacher", "teacher-1")).toBe(false);
   });
 });

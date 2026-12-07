@@ -85,6 +85,13 @@
       "when": 1796559307846,
       "tag": "0011_central_admin_class_access",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796635584627,
+      "tag": "0012_admin_manage_accounts_and_classes",
+      "breakpoints": true
     }
   ]
 }
