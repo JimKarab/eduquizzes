@@ -1,20 +1,23 @@
 import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { GraduationCap, BookOpen, Mail } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
-import { ensureUserRole, setPendingRole, type UserRole } from "@/lib/auth-role";
+import { ensureUserRole, setPendingRole, type RegistrationRole, type UserRole } from "@/lib/auth-role";
+import { signInWithUsernameFn } from "@/lib/username-login.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 
 interface AuthPanelProps {
-  defaultRole?: UserRole;
+  defaultRole?: RegistrationRole;
   onAuthenticated?: (role: UserRole) => void;
 }
 
 export function AuthPanel({ defaultRole = "teacher", onAuthenticated }: AuthPanelProps) {
-  const [role, setRole] = useState<UserRole>(defaultRole);
+  const signInWithUsername = useServerFn(signInWithUsernameFn);
+  const [role, setRole] = useState<RegistrationRole>(defaultRole);
   const [mode, setMode] = useState<"signin" | "signup" | "forgot">("signin");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -46,9 +49,13 @@ export function AuthPanel({ defaultRole = "teacher", onAuthenticated }: AuthPane
 
   async function handleEmailSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const cleanEmail = email.trim().toLowerCase();
-    if (!cleanEmail) {
-      toast.error("Συμπλήρωσε το email σου.");
+    const cleanIdentifier = email.trim().toLowerCase();
+    if (!cleanIdentifier) {
+      toast.error(mode === "signin" ? "Συμπλήρωσε email ή όνομα χρήστη." : "Συμπλήρωσε το email σου.");
+      return;
+    }
+    if (mode !== "signin" && !cleanIdentifier.includes("@")) {
+      toast.error("Συμπλήρωσε ένα έγκυρο email.");
       return;
     }
 
@@ -56,7 +63,7 @@ export function AuthPanel({ defaultRole = "teacher", onAuthenticated }: AuthPane
     setCheckEmailNotice(null);
     try {
       if (mode === "forgot") {
-        const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+        const { error } = await supabase.auth.resetPasswordForEmail(cleanIdentifier, {
           redirectTo: `${window.location.origin}/reset-password`,
         });
         if (error) throw error;
@@ -79,7 +86,7 @@ export function AuthPanel({ defaultRole = "teacher", onAuthenticated }: AuthPane
           return;
         }
         const { data, error } = await supabase.auth.signUp({
-          email: cleanEmail,
+          email: cleanIdentifier,
           password,
           options: {
             emailRedirectTo: window.location.origin,
@@ -98,11 +105,19 @@ export function AuthPanel({ defaultRole = "teacher", onAuthenticated }: AuthPane
           toast.success("Έλεγξε το email σου για επιβεβαίωση εγγραφής.");
         }
       } else {
-        const { error } = await supabase.auth.signInWithPassword({
-          email: cleanEmail,
-          password,
-        });
-        if (error) throw error;
+        if (cleanIdentifier.includes("@")) {
+          const { error } = await supabase.auth.signInWithPassword({
+            email: cleanIdentifier,
+            password,
+          });
+          if (error) throw error;
+        } else {
+          const tokens = await signInWithUsername({
+            data: { username: cleanIdentifier, password },
+          });
+          const { error } = await supabase.auth.setSession(tokens);
+          if (error) throw error;
+        }
         const resolvedRole = await ensureUserRole(role);
         toast.success("Συνδέθηκες επιτυχώς!");
         onAuthenticated?.(resolvedRole);
@@ -205,11 +220,11 @@ export function AuthPanel({ defaultRole = "teacher", onAuthenticated }: AuthPane
         ) : null}
 
         <div className="space-y-1">
-          <Label htmlFor="auth-email">Email</Label>
+          <Label htmlFor="auth-email">{mode === "signin" ? "Email ή όνομα χρήστη" : "Email"}</Label>
           <Input
             id="auth-email"
-            type="email"
-            placeholder="name@example.com"
+            type={mode === "signin" ? "text" : "email"}
+            placeholder={mode === "signin" ? "name@example.com ή jimkarab" : "name@example.com"}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required

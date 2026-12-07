@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Upload, Trash2, UserPlus, Users, FileSpreadsheet, Copy, Link2, FileBarChart } from "lucide-react";
+import { Plus, Upload, Trash2, UserPlus, Users, FileSpreadsheet, Copy, Link2, FileBarChart, Pencil } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { teacherClasses } from "@/lib/account-data";
 import { parseClassroomCsv } from "@/lib/quiz-types";
+import { ClassDetailsDialog } from "@/components/ClassDetailsDialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -42,6 +43,12 @@ function ClassesPage() {
   const [className, setClassName] = useState("");
   const [classSection, setClassSection] = useState("");
   const [classSubject, setClassSubject] = useState("");
+  const [editingClass, setEditingClass] = useState<{
+    id: string;
+    name: string;
+    section: string | null;
+    subject: string | null;
+  } | null>(null);
 
   const [importClassId, setImportClassId] = useState<string | null>(null);
   const [csvText, setCsvText] = useState("");
@@ -90,12 +97,31 @@ function ClassesPage() {
 
   const deleteClass = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("classes").delete().eq("id", id);
+      const { error } = await supabase.from("classes").delete().eq("id", id).eq("teacher_id", user.id);
       if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["teacher-classes"] });
       toast.success("Η τάξη διαγράφηκε.");
+    },
+  });
+
+  const updateClass = useMutation({
+    mutationFn: async (details: { classId: string; name: string; section: string; subject: string }) => {
+      const { error } = await supabase
+        .from("classes")
+        .update({
+          name: details.name,
+          section: details.section || null,
+          subject: details.subject || null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", details.classId)
+        .eq("teacher_id", user.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["teacher-classes", user.id] });
     },
   });
 
@@ -216,6 +242,21 @@ function ClassesPage() {
                       {students.length} {students.length === 1 ? "μαθητής" : "μαθητές"}
                     </p>
                   </div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Επεξεργασία τάξης"
+                    onClick={() =>
+                      setEditingClass({
+                        id: cls.id,
+                        name: cls.name,
+                        section: cls.section,
+                        subject: cls.subject,
+                      })
+                    }
+                  >
+                    <Pencil className="h-4 w-4 text-muted-foreground" />
+                  </Button>
                   <Button
                     variant="ghost"
                     size="icon"
@@ -438,6 +479,14 @@ function ClassesPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {editingClass ? (
+        <ClassDetailsDialog
+          classDetails={editingClass}
+          onClose={() => setEditingClass(null)}
+          onSave={(details) => updateClass.mutateAsync(details)}
+        />
+      ) : null}
     </div>
   );
 }

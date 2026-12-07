@@ -1,8 +1,8 @@
 import { createFileRoute, Link, Outlet, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
-import { LayoutDashboard, Users, PlusCircle, LogOut, BookOpen, FileBarChart } from "lucide-react";
+import { LayoutDashboard, Users, PlusCircle, LogOut, BookOpen, FileBarChart, Shield } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { BrandLogo } from "@/components/BrandLogo";
-import { ensureUserRole, type UserRole } from "@/lib/auth-role";
+import { ensureUserRole, getPortalPath, type UserRole } from "@/lib/auth-role";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
@@ -35,7 +35,9 @@ function AuthenticatedLayout() {
   }
 
   const navItems =
-    role === "student"
+    role === "admin"
+      ? [{ to: "/admin" as const, label: "Διαχείριση", icon: Shield }]
+      : role === "student"
       ? [
           { to: "/student" as const, label: "Οι Τάξεις μου", icon: BookOpen },
           { to: "/student/report" as const, label: "Το Report μου", icon: FileBarChart },
@@ -46,7 +48,7 @@ function AuthenticatedLayout() {
           { to: "/quizzes/new" as const, label: "Νέο Quiz", icon: PlusCircle },
         ];
 
-  const homeLink = role === "student" ? "/student" : "/dashboard";
+  const homeLink = getPortalPath(role);
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">

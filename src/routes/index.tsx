@@ -4,7 +4,7 @@ import { Sparkles, Link2, Users, BarChart3, ArrowRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AuthPanel } from "@/components/AuthPanel";
 import { BrandLogo } from "@/components/BrandLogo";
-import { consumePendingJoinCode, ensureUserRole, type UserRole } from "@/lib/auth-role";
+import { consumePendingJoinCode, ensureUserRole, getPortalPath, type UserRole } from "@/lib/auth-role";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
@@ -77,10 +77,10 @@ function Index() {
       navigate({ to: "/join/$joinCode", params: { joinCode: pendingJoin } });
       return;
     }
-    navigate({ to: role === "student" ? "/student" : "/dashboard" });
+    navigate({ to: getPortalPath(role) });
   }
 
-  const portalPath = userRole === "student" ? "/student" : "/dashboard";
+  const portalPath = getPortalPath(userRole);
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
@@ -90,7 +90,7 @@ function Index() {
           {signedInEmail ? (
             <Button asChild size="sm">
               <Link to={portalPath}>
-                {userRole === "student" ? "Πύλη Μαθητή" : "Άνοιγμα Dashboard"}
+                {userRole === "admin" ? "Κεντρική Διαχείριση" : userRole === "student" ? "Πύλη Μαθητή" : "Άνοιγμα Dashboard"}
                 <ArrowRight className="ml-1.5 h-4 w-4" />
               </Link>
             </Button>
@@ -124,7 +124,7 @@ function Index() {
                   </p>
                   <Button asChild size="lg" className="w-full">
                     <Link to={portalPath}>
-                      {userRole === "student" ? "Μετάβαση στην Πύλη Μαθητή" : "Μετάβαση στο Dashboard"}
+                      {userRole === "admin" ? "Μετάβαση στη Διαχείριση" : userRole === "student" ? "Μετάβαση στην Πύλη Μαθητή" : "Μετάβαση στο Dashboard"}
                       <ArrowRight className="ml-2 h-4 w-4" />
                     </Link>
                   </Button>

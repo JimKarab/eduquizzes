@@ -39,3 +39,6 @@ use the editor.
 
 ## Introductory quiz materials
 - Keep introductory media metadata and its visibility switch on the quiz, store files in owner-prefixed private storage, and sign student URLs only after checking publication, enabled visibility, attachment membership and the quiz owner's path; this preserves teacher isolation and prevents access to hidden or unrelated files.
+
+## Central administration
+- Grant the central `admin` role only by explicit account assignment in `user_roles` (never through public registration), resolve administrator username sign-in server-side via `admin_login_aliases`, and keep teacher class queries scoped to `teacher_id = auth.uid()` while giving administrators a separate `/admin` workspace.
