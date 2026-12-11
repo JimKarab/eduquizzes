@@ -15,4 +15,12 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  vite: {
+    // lovable.dev's config has tsconfigPaths: true by default, which uses the plugin.
+    // We want to use Vite's native support instead.
+    tsconfigPaths: false,
+    resolve: {
+      tsconfigPaths: true,
+    },
+  },
 });
