@@ -133,7 +133,22 @@ ${formatAiQuestionTypePlan(questionTypeCounts)}
         },
       });
 
-      const rawText = await result.text;
+      let rawText = "";
+      console.log(`[${modelId}] Αναμονή για τη ροή δεδομένων από το AI...`);
+      for await (const part of result.fullStream) {
+        if (part.type === "text-delta") {
+          // Γράφουμε το κάθε κομμάτι κατευθείαν στο τερματικό για να δούμε την πρόοδο
+          process.stdout.write(part.text);
+          rawText += part.text;
+        }
+      }
+      // Προσθέτουμε μια νέα γραμμή στο τέλος της εξόδου του stream
+      process.stdout.write('\n');
+      console.log(`[${modelId}] Η ροή δεδομένων ολοκληρώθηκε.`);
+
+      if (!rawText.trim()) {
+        throw new Error("Το AI επέστρεψε κενή απάντηση (empty stream).");
+      }
       const cleaned = rawText
         .replace(/^```(?:json)?\s*/i, "")
         .replace(/\s*```$/i, "")
