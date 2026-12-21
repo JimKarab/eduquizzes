@@ -43,7 +43,9 @@ export const deleteAdminClassFn = createServerFn({ method: "POST" })
   .inputValidator(z.object({ classId: z.string().uuid() }))
   .handler(async ({ context, data }) => {
     await assertAdmin(context.supabase, context.userId);
-    const { error } = await context.supabase.from("classes").delete().eq("id", data.classId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await supabaseAdmin.from("class_students").delete().eq("class_id", data.classId);
+    const { error } = await supabaseAdmin.from("classes").delete().eq("id", data.classId);
     if (error) throw new Error("Δεν ήταν δυνατή η διαγραφή της τάξης.");
     return { id: data.classId };
   });

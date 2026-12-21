@@ -37,10 +37,18 @@ const GATEWAY_URL = "https://ai.gateway.lovable.dev/v1";
 const MODEL_ID = "openai/gpt-6-astra";
 
 export async function generateQuizWithAi(input: GenerateQuizInput): Promise<GeneratedQuizPayload> {
-  const apiKey = process.env["LOVABLE_API_KEY"];
-  if (!apiKey) {
+  const apiKeysEnv = process.env["LOVABLE_API_KEY"];
+  if (!apiKeysEnv) {
     throw new Error("Λείπει η ρύθμιση του LOVABLE_API_KEY στον server.");
   }
+
+  const apiKeys = apiKeysEnv.split(',').map(k => k.trim()).filter(Boolean);
+  if (apiKeys.length === 0) {
+    throw new Error("Το LOVABLE_API_KEY είναι κενό ή δεν περιέχει έγκυρα κλειδιά.");
+  }
+
+  // Select a random key from the list for each request to distribute the load.
+  const apiKey = apiKeys[Math.floor(Math.random() * apiKeys.length)];
 
   const questionTypeCounts = normalizeAiQuestionTypeCounts(input.questionTypeCounts);
   const safeCount = getAiQuestionTotal(questionTypeCounts);
